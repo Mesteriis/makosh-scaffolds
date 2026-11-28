@@ -17,6 +17,7 @@ the New project form; each project made from one is checked by `make check` from
 | `ha-lovelace-card` | A Home Assistant dashboard card on lit in `src/card/`, built by esbuild into `dist/` for HACS, with a check that `dist/` is the build of the sources |
 | `android-compose-app` | An Android app on Gradle with the wrapper: Jetpack Compose in `app/`, the logic in plain Kotlin in `domain/`, versions in a catalog; lint, unit tests and a debug build without an emulator |
 | `macos-swift-app` | A macOS app on Swift Package Manager: Core (no UI framework), UI (SwiftUI) and App targets in `src/`, Swift Testing; needs a macOS runner for CI |
+| `ts-mcp-server` | A Model Context Protocol server on stdio in TypeScript, run by Node.js 24 without a build: the logic in `src/core/`, the tools in `src/server.ts`, tests in memory and over stdio; Docker optional |
 
 Every project gets the files of `common/` (licence, agent instructions, changelog, security policy, editor and Git
 settings) and its template's own: `docs/adr/` with a first record on the repository layout, `specs/` for the

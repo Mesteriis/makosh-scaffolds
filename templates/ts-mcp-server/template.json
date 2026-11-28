@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "ts-mcp-server",
+  "title": {"en": "MCP server (TypeScript)", "ru": "MCP-сервер (TypeScript)"},
+  "description": {
+    "en": "A Model Context Protocol server on stdio in TypeScript, run by Node.js 24 without a build: the logic in src/core/ (no SDK, no Node.js), the tools with zod schemas in src/server.ts, node:test in memory and over stdio; make check also refuses writes to stdout. Docker optional.",
+    "ru": "MCP-сервер на stdio на TypeScript, который Node.js 24 запускает без сборки: логика в src/core/ (без SDK и Node.js), инструменты со схемами zod в src/server.ts, node:test в памяти и через stdio; make check также запрещает запись в stdout. Docker по желанию."
+  },
+  "params": [
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile in docker/ (docker run -i)", "ru": "Dockerfile в docker/ (docker run -i)"}}
+  ],
+  "when": {"docker/**": "docker"},
+  "ignore": ["node_modules/", "coverage/"],
+  "editorconfig": "[*.{ts,js,json}]\nindent_size = 2\n",
+  "ci": {"packageManager": "npm", "lockfile": false, "make": true}
+}

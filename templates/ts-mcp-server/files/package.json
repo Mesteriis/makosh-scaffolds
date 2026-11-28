@@ -1,0 +1,23 @@
+{
+  "name": {{name|json}},
+  "version": "0.1.0",
+  "private": true,
+  "description": {{description|json}},
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node src/main.ts",
+    "layout": "node scripts/check-repo-structure.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "check": "node scripts/check-repo-structure.ts && npm run --silent typecheck && node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3"
+  }
+}

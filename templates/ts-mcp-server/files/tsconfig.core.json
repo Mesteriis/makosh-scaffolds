@@ -1,0 +1,7 @@
+{
+  // src/core/ without Node.js: no node types, so process, Buffer, fetch or require there do not compile.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {"types": [], "lib": ["ES2024"]},
+  "include": ["src/core/**/*.ts"],
+  "exclude": ["src/core/**/*.test.ts"]
+}
