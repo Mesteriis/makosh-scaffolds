@@ -34,8 +34,9 @@ should stay thin. Node.js 24 runs TypeScript itself, so there is no build step b
     parameter properties), and again over `src/core/` with `tsconfig.core.json`, which has no Node.js types, so
     `process`, `Buffer`, `fetch` or `require` there do not compile;
   - `node --test` with a time limit on every test, so a server that stops answering fails the run instead of hanging
-    it; the tests that start `main.ts` end its process whatever their outcome. One of them reads everything
-    `main.ts` writes to stdout and finds only MCP messages,
+    it; the tests that start `main.ts` end its process with SIGKILL whatever their outcome, also a server that
+    ignores SIGTERM. One of them reads everything `main.ts` writes to stdout, finds only MCP messages and sees the
+    server end when its stdin does,
     which also catches a write the layout check cannot see (`console` through a variable).
 
 ## Consequences
