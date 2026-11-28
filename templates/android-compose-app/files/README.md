@@ -23,5 +23,6 @@ to another folder the Android Gradle Plugin stops.
 - `make test` — the unit tests only.
 
 The app's ID and Kotlin package is `{{applicationId}}`; it runs on Android API {{minSdk}} and newer. The New project form
-refuses an ID with a segment Kotlin cannot name a package by (`in`, `fun`, `val`, a leading digit…); `continue`,
+refuses an ID with a segment Kotlin cannot name a package by (`in`, `fun`, `val`, a leading digit…), and a two-part ID whose
+second part is one letter (`a.b`; `a.bc` and `com.example.a` pass); `continue`,
 `interface`, `package`, `typealias` and `typeof` it lets through, and the build stops on them.
