@@ -21,6 +21,9 @@ name: Outside   # optional; the entity's friendly name otherwise
 
 ## Development
 
+Until the first `make bootstrap` and a commit of `dist/` with `src/card/package-lock.json`, CI is red
+(`dist/{{element}}.js: missing`): that is expected, as the project is made without a build.
+
 Needs Node.js 24.15 or newer. Run the commands at the root.
 
 - `make bootstrap` — installs the dependencies with `src/card/package-lock.json` and builds `dist/`; commit both.

@@ -3,8 +3,8 @@
   "id": "ha-lovelace-card",
   "title": {"en": "Home Assistant dashboard card (HACS)", "ru": "Карточка панели Home Assistant (HACS)"},
   "description": {
-    "en": "A custom Lovelace card on lit and TypeScript in src/card/, bundled by esbuild into dist/<element>.js, which HACS installs and Git keeps; Vitest with jsdom, and make check fails when dist/ is not the build of the sources.",
-    "ru": "Пользовательская карточка Lovelace на lit и TypeScript в src/card/, которую esbuild собирает в dist/<element>.js: его ставит HACS и хранит Git; Vitest с jsdom, а make check падает, если dist/ не сборка исходников."
+    "en": "A custom Lovelace card on lit and TypeScript in src/card/, bundled by esbuild into dist/<element>.js, which HACS installs and Git keeps; Vitest with jsdom, and make check fails when dist/ is not the build of the sources. The new project's CI is red until make bootstrap and a commit of dist/ and the lock file.",
+    "ru": "Пользовательская карточка Lovelace на lit и TypeScript в src/card/, которую esbuild собирает в dist/<element>.js: его ставит HACS и хранит Git; Vitest с jsdom, а make check падает, если dist/ не сборка исходников. CI нового проекта красный до make bootstrap и коммита dist/ с lock-файлом."
   },
   "params": [
     {"name": "element", "kind": "text", "default": "my-card", "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]*[a-z0-9]$", "label": {"en": "Custom element and card type (lowercase, with a hyphen)", "ru": "Имя элемента и тип карточки (строчные, с дефисом)"}},
