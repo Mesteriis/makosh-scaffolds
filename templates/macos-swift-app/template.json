@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "macos-swift-app",
+  "title": {"en": "macOS app (Swift, SwiftUI)", "ru": "Приложение для macOS (Swift, SwiftUI)"},
+  "description": {
+    "en": "A macOS app built by Swift Package Manager: Core (logic, no UI framework), UI (SwiftUI) and App targets in src/, Swift Testing in tests/; make check runs the layout check, swift format, build and tests. CI needs a macOS runner.",
+    "ru": "Приложение для macOS на Swift Package Manager: цели Core (логика без UI-фреймворков), UI (SwiftUI) и App в src/, тесты на Swift Testing в tests/; make check проверяет раскладку, swift format, сборку и тесты. CI нужен раннер macOS."
+  },
+  "params": [
+    {"name": "module", "kind": "text", "default": "MyApp", "pattern": "^(?!(?:Swift|SwiftUI|Foundation|AppKit|UIKit|Cocoa|Combine|Observation|Testing|XCTest|Dispatch|Darwin|Synchronization)$)[A-Z][A-Za-z0-9]{0,40}$", "label": {"en": "Swift module prefix (CamelCase, starts with a capital)", "ru": "Префикс модулей Swift (CamelCase, с заглавной буквы)"}},
+    {"name": "title", "kind": "line", "default": "My app", "label": {"en": "Window title", "ru": "Заголовок окна"}}
+  ],
+  "ignore": [".build/", ".swiftpm/", "DerivedData/", "*.xcodeproj/xcuserdata/"],
+  "editorconfig": "[*.swift]\nindent_size = 4\n",
+  "ci": {"make": true}
+}

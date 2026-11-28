@@ -1,0 +1,21 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+
+uv.lock linguist-generated
+package-lock.json linguist-generated
+pnpm-lock.yaml linguist-generated
+bun.lock linguist-generated
+go.sum linguist-generated
+
+# The Gradle wrapper: the Windows script keeps CRLF, the jar is bytes.
+*.bat text eol=crlf
+*.jar binary

@@ -29,10 +29,39 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
+      # The Android template builds with JDK 17 and the runner's Android SDK (ANDROID_HOME, platform 37.1 among them).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Install uv and Poetry
         run: pip install uv==0.13.10 poetry==2.5.2
       - name: Install the scaffold CLI's dependencies
         run: npm ci
         working-directory: makosh/plugins/bb-git-dashboard
-      - name: Check every template
+      - name: Check every template that builds on Linux
         run: sh scripts/check-templates.sh makosh/plugins/bb-git-dashboard "$RUNNER_TEMP/templates"
+        env:
+          SKIP: macos-swift-app
+  # The macOS template: SwiftUI builds only on macOS. The image is pinned (runner-images README, 2026-11-28: macos-26,
+  # arm64, Xcode 26.6 by default); minutes are free for a public repository.
+  macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Mesteriis/bb-marketplace
+          ref: 68de23c62dec30753bef926f870612e675a1e4c6
+          path: makosh
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Install the scaffold CLI's dependencies
+        run: npm ci
+        working-directory: makosh/plugins/bb-git-dashboard
+      - name: Check the macOS template
+        run: sh scripts/check-templates.sh makosh/plugins/bb-git-dashboard "$RUNNER_TEMP/templates"
+        env:
+          TEMPLATES: macos-swift-app

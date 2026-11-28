@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "android-compose-app",
+  "title": {"en": "Android app (Kotlin, Compose)", "ru": "Приложение для Android (Kotlin, Compose)"},
+  "description": {
+    "en": "An Android app on Gradle with the wrapper: Jetpack Compose in app/, the logic in plain Kotlin in domain/ (no Android, tested on the JVM), versions in gradle/libs.versions.toml; make check runs the layout check, lint, unit tests and a debug build, no emulator.",
+    "ru": "Приложение для Android на Gradle с wrapper: Jetpack Compose в app/, логика на чистом Kotlin в domain/ (без Android, тесты на JVM), версии в gradle/libs.versions.toml; make check проверяет раскладку, lint, модульные тесты и debug-сборку, без эмулятора."
+  },
+  "params": [
+    {"name": "applicationId", "kind": "text", "default": "com.example.myapp", "pattern": "^(?!(?:.*\\.)?(?:[0-9_.]|(?:as|break|class|do|else|f(?:alse|or|un)|i[fns]|null|object|return|super|t(?:h(?:is|row)|r(?:ue|y))|va[lr]|wh(?:en|ile))(?:\\.|$)))[a-z][a-z0-9_]*\\.[a-z][a-z0-9_.]*[a-z0-9_]$", "label": {"en": "Application ID and Kotlin package (com.example.app)", "ru": "Application ID и пакет Kotlin (com.example.app)"}},
+    {"name": "minSdk", "kind": "choice", "default": "29", "choices": ["26", "29", "31"], "label": {"en": "Oldest Android API level the app runs on (minSdk)", "ru": "Самый старый уровень API Android (minSdk)"}}
+  ],
+  "ignore": [".gradle/", ".kotlin/", "build/", "local.properties", "*.keystore", "*.jks", "keystore.properties", ".idea/", "captures/", ".cxx/"],
+  "editorconfig": "[*.{kt,kts}]\nindent_size = 4\n\n[*.xml]\nindent_size = 4\n",
+  "ci": {"make": true}
+}

@@ -21,3 +21,9 @@ carries in its own THIRD_PARTY_NOTICES.md.
 line as a template, and the Apache License, Version 2.0, terms and conditions as published by the Apache Software
 Foundation (taken from the TypeScript package's `LICENSE.txt`, line ends normalised). License texts are reproduced
 verbatim so they can be applied to other works; they carry no code.
+
+## The Gradle wrapper, in the android-compose-app template
+
+- Source: Gradle 9.9.3 (https://gradle.org), written by `gradle wrapper --gradle-version 9.9.3 --distribution-type bin` with the distribution's SHA-256 from services.gradle.org; `gradle-wrapper.jar` has the SHA-256 `621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8` that services.gradle.org publishes for it.
+- Used in: `templates/android-compose-app/files/gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` and `gradle/wrapper/gradle-wrapper.properties`, as they are; a project made from the template lists them in its own THIRD_PARTY_NOTICES.md.
+- License: Apache-2.0, Copyright © 2015 the original authors (Gradle).
