@@ -1,0 +1,59 @@
+{
+  "name": {{name|json}},
+  "version": "0.1.0",
+  "private": true,
+  "description": {{description|json}},
+{{#license=MIT}}
+  "license": "MIT",
+{{/license}}
+{{#license=Apache-2.0}}
+  "license": "Apache-2.0",
+{{/license}}
+{{#license=none}}
+  "license": "UNLICENSED",
+{{/license}}
+  "type": "module",
+  "engines": {
+    "bbPluginSdk": ">={{sdk}}",
+    "node": ">=22.18"
+  },
+  "bb": {
+    "name": {{displayName|json}},
+    "description": {{description|json}},
+    "branding": {
+      "icon": "Puzzle"
+    },
+{{#app}}
+    "app": "./app.tsx",
+{{/app}}
+{{#host}}
+    "host": "./host.ts",
+{{/host}}
+    "server": "./server.ts"
+  },
+  "scripts": {
+    "check": "node scripts/check-repo-structure.ts && tsc --noEmit && eslint . && node --test tests/*.test.ts",
+    "test": "node --test tests/*.test.ts",
+    "lint": "eslint .",
+    "layout": "node scripts/check-repo-structure.ts",
+    "build": "bb plugin build"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@get-bb/plugin-sdk": "{{sdk}}",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.3.3",
+{{#app}}
+    "react": "^19.3.1",
+{{/app}}
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "hono": "^4.13.23",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

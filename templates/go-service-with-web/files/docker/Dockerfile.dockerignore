@@ -1,0 +1,6 @@
+.git
+.env
+.env.*
+src/service/bin
+src/frontend/node_modules
+src/frontend/dist

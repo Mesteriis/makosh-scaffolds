@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "bb-plugin",
+  "title": {"en": "BB plugin", "ru": "Плагин BB"},
+  "description": {
+    "en": "TypeScript BB plugin: server with an RPC, optional app page and host entry, core/adapters/ui layers in src/ with an architecture test and a layout check, ESLint.",
+    "ru": "Плагин BB на TypeScript: сервер с RPC, страница приложения и вход на хосте по желанию, слои core/adapters/ui в src/ с архитектурным тестом и проверкой раскладки, ESLint."
+  },
+  "params": [
+    {"name": "displayName", "kind": "line", "default": "My plugin", "label": {"en": "Name shown in BB", "ru": "Имя в BB"}},
+    {"name": "app", "kind": "flag", "default": true, "label": {"en": "App page (React)", "ru": "Страница приложения (React)"}},
+    {"name": "host", "kind": "flag", "default": false, "label": {"en": "Host entry (runs on each machine)", "ru": "Вход на хосте (работает на каждой машине)"}},
+    {"name": "sdk", "kind": "text", "default": "0.6.157", "pattern": "^\\d+\\.\\d+\\.\\d+$", "label": {"en": "BB plugin SDK version (that of your BB)", "ru": "Версия SDK плагинов BB (как у вашего BB)"}}
+  ],
+  "when": {
+    "app.tsx": "app",
+    "src/ui/**": "app",
+    "host.ts": "host",
+    "src/adapters/bb/host-contract.ts": "host"
+  },
+  "ignore": ["node_modules/", "dist/"],
+  "ci": {"packageManager": "npm", "lockfile": false, "make": true}
+}
