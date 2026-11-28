@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "vue-fsd-frontend",
+  "title": {"en": "Vue frontend (Feature-Sliced Design)", "ru": "Фронтенд на Vue (Feature-Sliced Design)"},
+  "description": {
+    "en": "Vue 3, Vite and TypeScript in src/frontend/ with the Feature-Sliced Design layers, their import direction checked by ESLint; vue-tsc, Vitest, Vue Test Utils; nginx Docker image optional.",
+    "ru": "Vue 3, Vite и TypeScript в src/frontend/ со слоями Feature-Sliced Design, направление импортов проверяет ESLint; vue-tsc, Vitest, Vue Test Utils; Docker-образ с nginx по желанию."
+  },
+  "params": [
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile (nginx) and compose.yaml in docker/", "ru": "Dockerfile (nginx) и compose.yaml в docker/"}}
+  ],
+  "when": {"docker/**": "docker"},
+  "verbatim": ["src/frontend/**/*.vue"],
+  "ignore": ["node_modules/", "dist/", "coverage/"],
+  "editorconfig": "[*.{vue,ts,js,css,html}]\nindent_size = 2\n",
+  "ci": {"packageManager": "npm", "lockfile": false, "make": true}
+}

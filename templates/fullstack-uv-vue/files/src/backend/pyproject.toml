@@ -1,0 +1,44 @@
+[project]
+name = {{name|json}}
+version = "0.1.0"
+description = {{description|json}}
+requires-python = ">={{python}}"
+{{#license=MIT}}
+license = "MIT"
+{{/license}}
+{{#license=Apache-2.0}}
+license = "Apache-2.0"
+{{/license}}
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2==2.16.2",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+# An application, not a library: uv installs its dependencies and does not build it.
+package = false
+required-version = ">=0.5.14"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "UP", "SIM", "RUF", "ASYNC"]
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+files = ["main.py", "api", "apps", "core", "runtime", "tests"]
+
+[tool.pytest]
+addopts = ["-ra", "--strict-markers"]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -11,6 +11,8 @@ the New project form; each project made from one is checked by `make check` from
 | `django-uv` | A Django site in `src/web/` on uv or Poetry, with Celery, Docker, pylint and bandit optional |
 | `go-service-with-web` | A Go service in `src/service/` with an optional React UI in `src/frontend/` |
 | `bb-plugin` | A BB plugin in TypeScript with core, adapters and ui layers |
+| `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint |
+| `fullstack-uv-vue` | A FastAPI backend in `src/backend/` (flat service root, bounded contexts, import direction checked) and a Vue frontend in `src/frontend/`, the OpenAPI contract in `specs/` checked by both |
 
 Every project gets the files of `common/` (licence, agent instructions, changelog, security policy, editor and Git
 settings) and its template's own: `docs/adr/` with a first record on the repository layout, `specs/` for the

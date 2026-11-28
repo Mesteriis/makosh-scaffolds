@@ -1,0 +1,42 @@
+# 0002. The backend's flat service root and bounded contexts
+
+- Status: Accepted
+- Date: {{year}}
+- Deciders: the project's maintainers
+- Supersedes: —
+- Superseded by: —
+
+## Context
+
+Without a decision of its own, a backend's code turns into a mix of api/, domain/ and infrastructure/ folders with no
+top-level model, behind a package wrapper that adds nothing.
+
+## Decision
+
+`src/backend/` is the service root and the root of its manifests, tests and tools. Its imports start with `api.*`,
+`apps.*`, `core.*` and `runtime.*`:
+
+```text
+src/backend/
+  api/        HTTP versioning and the root router; no context's request or response models
+  apps/       bounded contexts
+  core/       the minimal shared kernel: settings, the application's bootstrap
+  runtime/    workers, consumers, schedulers, once there are some
+  main.py
+  tests/      mirroring the packages
+  pyproject.toml
+```
+
+Each context in `apps/<context>/` has the same layers: `api/` (transport and wiring), `application/` (use cases),
+`contracts/` (its typed boundary models), `domain/` (rules and the ports it needs) and `infrastructure/` (adapters
+that implement the ports). The first context, `system`, answers `GET /api/v1/system/health`.
+
+## Consequences
+
+- Even a small module goes to its context and layer.
+- Bounded contexts are the first layer of the backend, and the import checks of 0003 have a fixed shape to check.
+
+## Alternatives considered
+
+- `src/backend/src/<package>/`: a wrapper namespace with no boundary value.
+- Technical layers only, with no bounded contexts: every feature spreads across the whole tree.

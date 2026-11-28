@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "fullstack-uv-vue",
+  "title": {"en": "Fullstack: FastAPI and Vue", "ru": "Фулстек: FastAPI и Vue"},
+  "description": {
+    "en": "A FastAPI backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) and a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), the OpenAPI contract in specs/ checked by both; Docker optional.",
+    "ru": "Бэкенд на FastAPI и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) и фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), контракт OpenAPI в specs/ проверяют обе стороны; Docker по желанию."
+  },
+  "params": [
+    {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfiles (backend, nginx frontend) and compose.yaml in docker/", "ru": "Dockerfile (бэкенд, фронтенд на nginx) и compose.yaml в docker/"}}
+  ],
+  "when": {"docker/**": "docker"},
+  "verbatim": ["src/frontend/**/*.vue"],
+  "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "node_modules/", "dist/", "coverage/"],
+  "editorconfig": "[*.py]\nindent_size = 4\n\n[*.{vue,ts,js,css,html}]\nindent_size = 2\n",
+  "ci": {"pythonTool": "uv", "lockfile": false, "make": true}
+}

@@ -1,0 +1,33 @@
+# 0003. The backend's dependency direction
+
+- Status: Accepted
+- Date: {{year}}
+- Deciders: the project's maintainers
+- Supersedes: —
+- Superseded by: —
+
+## Context
+
+A good layout blurs when nothing enforces the direction of imports: api starts holding rules, the domain imports the
+framework, one context reaches into another's internals.
+
+## Decision
+
+- Top level: `api` may import `apps` and `core`; `runtime` may import `apps` and `core`; `apps` may import
+  `core`; `core` imports none of them, except the bootstrap (`core.app`), which mounts the root router.
+- Inside a context: `api` → `application`, `contracts`, `infrastructure` (to wire the adapters); `application` →
+  `domain`, `contracts`; `infrastructure` → `domain`, `contracts`; `domain` → `contracts`; `contracts` imports
+  nothing of the context.
+- A context imports another only through its `contracts`.
+- `tests/architecture/test_import_boundaries.py` reads the imports of every module and fails on one that breaks this;
+  it is part of `make check`.
+
+## Consequences
+
+- A forbidden import fails the tests at once, with the module, the import and the rule.
+- Wiring stays in the context's api layer; a wider dependency container would be a new decision.
+
+## Alternatives considered
+
+- import-linter or a similar tool: one more dependency for rules a short test states as plainly.
+- Review only: the direction drifts with the first import made in a hurry.
