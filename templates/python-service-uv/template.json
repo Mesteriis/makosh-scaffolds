@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "python-service-uv",
+  "title": {"en": "Python service (uv)", "ru": "Сервис на Python (uv)"},
+  "description": {
+    "en": "One Python application in src/ on uv, with Ruff, mypy strict and pytest: a plain asyncio service, a FastAPI app with its OpenAPI document in specs/, or an aiogram bot; Docker optional.",
+    "ru": "Одно приложение на Python в src/ на uv, с Ruff, строгим mypy и pytest: простой сервис на asyncio, приложение FastAPI с документом OpenAPI в specs/ или бот на aiogram; Docker по желанию."
+  },
+  "params": [
+    {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
+    {"name": "variant", "kind": "choice", "default": "plain", "choices": ["plain", "fastapi", "aiogram"], "label": {"en": "Kind of service: plain in src/service, fastapi in src/api, aiogram in src/bot", "ru": "Вид сервиса: plain в src/service, fastapi в src/api, aiogram в src/bot"}},
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile and compose.yaml in docker/", "ru": "Dockerfile и compose.yaml в docker/"}}
+  ],
+  "when": {
+    "src/service/**": "variant=plain",
+    "src/api/**": "variant=fastapi",
+    "src/bot/**": "variant=aiogram",
+    "specs/README.md": "variant!=fastapi",
+    "specs/openapi/**": "variant=fastapi",
+    "docker/**": "docker"
+  },
+  "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/"],
+  "editorconfig": "[*.py]\nindent_size = 4\n",
+  "ci": {"pythonTool": "uv", "lockfile": false, "make": true}
+}
