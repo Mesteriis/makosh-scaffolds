@@ -30,6 +30,8 @@ common/template.json      which common files are written under which values, and
 common/files/…            the common files
 templates/<id>/template.json
 templates/<id>/files/…    the project's files as they are, values in {{ }}
+modules/<id>/module.json  a part several templates share (format 2)
+modules/<id>/files/…      its files, laid out as in the project
 ```
 
 `template.json` (format 1) names the template in English and Russian and lists:
@@ -49,6 +51,30 @@ In a file, `{{name}}` is a value and `{{name|json}}` a JSON string of it. A line
 is, for Actions expressions. Any other `{{` refuses the template: list the file under `verbatim` instead. Paths may
 hold values too (`cmd/{{binary}}/main.go`).
 
+### Format 2: modules and values the form does not ask for
+
+A `template.json` of format 2 (Makosh Git 0.17.0 or newer; an older one leaves such a template out with "needs a
+newer Makosh Git") takes everything of format 1 and also:
+
+- `modules` — `[{"id": …, "when"?: condition or [conditions], "except"?: [glob]}]`: the files of
+  `modules/<id>/files/` join the template's, each under the module's conditions first and then its own `when` (at most
+  10 together). A path that the template and a module, or two modules, both write refuses the template whatever their
+  conditions; `except` leaves a module's files out by glob, matched against the path after the module's `rename` and
+  before values (`{{name}}.md`, not `my-app.md`). A template has at most 300 files with its modules.
+- `constants` — name → one word (`{"apiPort": "8000"}`): used in files like a parameter, never asked for.
+- `computed` — name → `{"any": [flags]}` or `{"all": [flags]}` of flags before it: a flag for `when` and sections.
+- `requires` — flag → condition (`{"apiClient": "frontend"}`): the template's own flag is off, and hidden in the form,
+  while the condition does not hold; the condition names a parameter above the flag.
+- `checks` — up to 16 sets of values the template is also checked with, over the defaults.
+
+`modules/<id>/module.json` has `"format": 2` and the layout rules of a template — `when`, `rename`, `verbatim`,
+`ignore`, `editorconfig` — but no parameters of its own: its files use the values of the template that takes it. Its
+`ignore` lines and `.editorconfig` sections are written only while its condition holds. `common/` stays format 1.
+
+`modules/frontend-vue-fsd` holds the Vue frontend files that `vue-fsd-frontend` and `fullstack-uv-vue` share byte for
+byte; the files where they differ (the home page, `base.css`, `vite.config.ts`) and each one's own slices stay in
+the templates.
+
 Binary files (icons) are copied as they are; a binary file may not be executable or sit in `scripts/`.
 
 ## Checking a change
@@ -61,8 +87,9 @@ node scripts/scaffold.ts variants <this repository> <id>
 node scripts/scaffold.ts render <this repository> <id> --out <new folder> [--set name=value]… [--forge github]
 ```
 
-A template that does not load is listed as refused with the reason. CI renders every variant of every template and
-runs `make check` in each.
+A template that does not load is listed as refused with the reason. `scripts/check-templates.sh` renders every variant
+of every template and runs `make check` in each; a refused template fails it. CI runs it once per template, in
+parallel, for the templates the CLI lists (the macOS one on a macOS runner).
 
 ## Licence
 

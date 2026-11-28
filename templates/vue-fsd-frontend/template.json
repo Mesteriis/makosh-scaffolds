@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "vue-fsd-frontend",
   "title": {"en": "Vue frontend (Feature-Sliced Design)", "ru": "Фронтенд на Vue (Feature-Sliced Design)"},
   "description": {
@@ -9,6 +9,7 @@
   "params": [
     {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile (nginx) and compose.yaml in docker/", "ru": "Dockerfile (nginx) и compose.yaml в docker/"}}
   ],
+  "modules": [{"id": "frontend-vue-fsd"}],
   "when": {"docker/**": "docker"},
   "verbatim": ["src/frontend/**/*.vue"],
   "ignore": ["node_modules/", "dist/", "coverage/"],

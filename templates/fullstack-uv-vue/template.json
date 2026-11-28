@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "fullstack-uv-vue",
   "title": {"en": "Fullstack: FastAPI and Vue", "ru": "Фулстек: FastAPI и Vue"},
   "description": {
@@ -10,6 +10,7 @@
     {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
     {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfiles (backend, nginx frontend) and compose.yaml in docker/", "ru": "Dockerfile (бэкенд, фронтенд на nginx) и compose.yaml в docker/"}}
   ],
+  "modules": [{"id": "frontend-vue-fsd"}],
   "when": {"docker/**": "docker"},
   "verbatim": ["src/frontend/**/*.vue"],
   "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "node_modules/", "dist/", "coverage/"],

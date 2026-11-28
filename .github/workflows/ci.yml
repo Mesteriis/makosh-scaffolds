@@ -8,15 +8,48 @@ on:
 permissions:
   contents: read
 jobs:
-  templates:
+  # The templates that build on Linux, as the scaffold CLI lists them: one job each below, so the time does not grow
+  # with their number, and a new template is checked without editing this file. A refused template fails here.
+  list:
     runs-on: ubuntu-latest
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Mesteriis/bb-marketplace
+          ref: 23fab7d5fc9aeedcc7137aaec85646d27205137d
+          path: makosh
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Install the scaffold CLI's dependencies
+        run: npm ci
+        working-directory: makosh/plugins/bb-git-dashboard
+      - name: List the templates
+        id: list
+        run: |
+          node --disable-warning=ExperimentalWarning makosh/plugins/bb-git-dashboard/scripts/scaffold.ts list . > "$RUNNER_TEMP/list.txt"
+          ids=$(cut -f1 "$RUNNER_TEMP/list.txt" | grep -vx macos-swift-app | jq -R . | jq -sc .)
+          [ "$ids" != "[]" ] || { echo "no template to check"; exit 1; }
+          echo "templates=$ids" >> "$GITHUB_OUTPUT"
+  templates:
+    needs: list
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.list.outputs.templates) }}
+    name: templates (${{ matrix.template }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Makosh Git at a pinned commit, not a tag: its loader and engine are what the templates are checked against.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Mesteriis/bb-marketplace
-          ref: 001dade494ae09ce53fe38c4e0822952ce95f992
+          ref: 23fab7d5fc9aeedcc7137aaec85646d27205137d
           path: makosh
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -39,10 +72,10 @@ jobs:
       - name: Install the scaffold CLI's dependencies
         run: npm ci
         working-directory: makosh/plugins/bb-git-dashboard
-      - name: Check every template that builds on Linux
+      - name: Check the template
         run: sh scripts/check-templates.sh makosh/plugins/bb-git-dashboard "$RUNNER_TEMP/templates"
         env:
-          SKIP: macos-swift-app
+          TEMPLATES: ${{ matrix.template }}
   # The macOS template: SwiftUI builds only on macOS. The image is pinned (runner-images README, 2026-11-28: macos-26,
   # arm64, Xcode 26.6 by default); minutes are free for a public repository.
   macos:
@@ -52,7 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Mesteriis/bb-marketplace
-          ref: 001dade494ae09ce53fe38c4e0822952ce95f992
+          ref: 23fab7d5fc9aeedcc7137aaec85646d27205137d
           path: makosh
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
