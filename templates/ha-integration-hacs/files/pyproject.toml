@@ -1,0 +1,51 @@
+[project]
+name = {{name|json}}
+version = "0.1.0"
+description = {{description|json}}
+# Home Assistant 2026.11 needs Python 3.14.2 or newer.
+requires-python = ">=3.14.2"
+{{#license=MIT}}
+license = "MIT"
+{{/license}}
+{{#license=Apache-2.0}}
+license = "Apache-2.0"
+{{/license}}
+dependencies = []
+
+[dependency-groups]
+# pytest-homeassistant brings Home Assistant itself and pins pytest; it moves with each Home Assistant release.
+dev = [
+    "mypy==2.4.1",
+    "pytest-homeassistant==2026.11.3",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+# The integration is copied into Home Assistant's config folder, not installed: uv does not build it.
+package = false
+required-version = ">=0.5.14"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "UP", "SIM", "RUF", "ASYNC"]
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+files = ["custom_components", "tests", "scripts"]
+# custom_components/ is a namespace package, as Home Assistant imports it: modules are named from the root.
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+# pytest-homeassistant ships no type information.
+module = ["pytest_homeassistant.*"]
+ignore_missing_imports = true
+
+[tool.pytest]
+addopts = ["-ra", "--strict-markers", "-p", "no:respx"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]

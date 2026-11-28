@@ -24,7 +24,8 @@ direction of dependencies, so that a change in a page never reaches into what th
     never goes up a folder.
   - The layout check (`scripts/check-repo-structure.mjs`): the layers and their folders; each slice of pages, widgets, features and
     entities has its `index.ts`; from outside a slice an import reaches it only through that index
-    (`@/features/counter`, not `@/features/counter/model/…`); no slice imports another of its own layer.
+    (`@/features/counter`, not `@/features/counter/model/…`); no slice imports another of its own layer. Specs in
+    `src/frontend/tests/` are outside this check: a test may reach into a slice to test its parts.
   - vue-tsc checks the types of every layer, imported or not.
   - What is left to review: what goes into a slice's public API, and whether code sits in the right layer and slice.
 - The root holds the files about the repository (README, licence, changelog, agent instructions, editor and Git

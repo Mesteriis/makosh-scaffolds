@@ -1,0 +1,16 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up",
+        "data": {"label": "Label"},
+        "data_description": {"label": "The name the entry is shown under."}
+      }
+    },
+    "error": {"empty": "Enter a label."},
+    "abort": {"already_configured": "It is set up already."}
+  },
+  "entity": {
+    "sensor": {"status": {"name": "Status"}}
+  }
+}

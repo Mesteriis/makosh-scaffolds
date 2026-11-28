@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "ha-integration-hacs",
+  "title": {"en": "Home Assistant integration (HACS)", "ru": "Интеграция Home Assistant (HACS)"},
+  "description": {
+    "en": "A custom integration in custom_components/<domain>/ as HACS expects it: a config flow, one sensor, translations and a brand icon; pytest-homeassistant tests on Python 3.14, and the manifest, hacs.json and translations checked by make check.",
+    "ru": "Пользовательская интеграция в custom_components/<domain>/, как её ждёт HACS: мастер настройки, один датчик, переводы и значок; тесты на pytest-homeassistant под Python 3.14, а manifest, hacs.json и переводы проверяет make check."
+  },
+  "params": [
+    {"name": "domain", "kind": "text", "default": "my_integration", "pattern": "^[a-z][a-z0-9_]{0,63}$", "label": {"en": "Integration domain (lowercase, digits, underscores)", "ru": "Домен интеграции (строчные буквы, цифры, подчёркивания)"}},
+    {"name": "title", "kind": "line", "default": "My integration", "label": {"en": "Integration name shown in Home Assistant", "ru": "Название интеграции в Home Assistant"}},
+    {"name": "repository", "kind": "text", "default": "owner/my-integration", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$", "label": {"en": "GitHub repository as owner/name (documentation and issues links)", "ru": "Репозиторий GitHub как владелец/имя (ссылки на документацию и задачи)"}},
+    {"name": "codeowner", "kind": "text", "default": "owner", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$", "label": {"en": "Code owner, a GitHub login without @", "ru": "Владелец кода, логин на GitHub без @"}},
+    {"name": "iotClass", "kind": "choice", "default": "local_polling", "choices": ["local_polling", "local_push", "cloud_polling", "cloud_push", "assumed_state", "calculated"], "label": {"en": "How the integration talks to its device or service (iot_class)", "ru": "Как интеграция общается с устройством или сервисом (iot_class)"}}
+  ],
+  "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/"],
+  "editorconfig": "[*.py]\nindent_size = 4\n",
+  "ci": {"pythonTool": "uv", "lockfile": false, "make": true}
+}

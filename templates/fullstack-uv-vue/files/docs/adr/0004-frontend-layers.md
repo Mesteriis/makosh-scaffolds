@@ -23,7 +23,8 @@ change in a page reaches into what the pages share.
     never goes up a folder.
   - The layout check (`scripts/check_repo_structure.py`): the layers and their folders; each slice of pages, widgets, features and
     entities has its `index.ts`; from outside a slice an import reaches it only through that index
-    (`@/features/counter`, not `@/features/counter/model/…`); no slice imports another of its own layer.
+    (`@/entities/system`, not `@/entities/system/api/…`); no slice imports another of its own layer. Specs in
+    `src/frontend/tests/` are outside this check: a test may reach into a slice to test its parts.
   - vue-tsc checks the types of every layer, imported or not.
   - What is left to review: what goes into a slice's public API, and whether code sits in the right layer and slice.
 

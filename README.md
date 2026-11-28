@@ -13,6 +13,8 @@ the New project form; each project made from one is checked by `make check` from
 | `bb-plugin` | A BB plugin in TypeScript with core, adapters and ui layers |
 | `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint |
 | `fullstack-uv-vue` | A FastAPI backend in `src/backend/` (flat service root, bounded contexts, import direction checked) and a Vue frontend in `src/frontend/`, the OpenAPI contract in `specs/` checked by both |
+| `ha-integration-hacs` | A Home Assistant custom integration in `custom_components/<domain>/` as HACS expects it, tested with pytest-homeassistant; the manifest, `hacs.json` and translations checked |
+| `ha-lovelace-card` | A Home Assistant dashboard card on lit in `src/card/`, built by esbuild into `dist/` for HACS, with a check that `dist/` is the build of the sources |
 
 Every project gets the files of `common/` (licence, agent instructions, changelog, security policy, editor and Git
 settings) and its template's own: `docs/adr/` with a first record on the repository layout, `specs/` for the

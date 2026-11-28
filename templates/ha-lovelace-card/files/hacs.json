@@ -1,0 +1,4 @@
+{
+  "name": {{title|json}},
+  "filename": "{{element}}.js"
+}
