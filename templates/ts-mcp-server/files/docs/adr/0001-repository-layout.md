@@ -33,7 +33,9 @@ should stay thin. Node.js 24 runs TypeScript itself, so there is no build step b
   - `tsc --noEmit` with `erasableSyntaxOnly`, which refuses the TypeScript Node.js cannot run (enums, namespaces,
     parameter properties), and again over `src/core/` with `tsconfig.core.json`, which has no Node.js types, so
     `process`, `Buffer`, `fetch` or `require` there do not compile;
-  - `node --test`, including a test that reads everything `main.ts` writes to stdout and finds only MCP messages,
+  - `node --test` with a time limit on every test, so a server that stops answering fails the run instead of hanging
+    it; the tests that start `main.ts` end its process whatever their outcome. One of them reads everything
+    `main.ts` writes to stdout and finds only MCP messages,
     which also catches a write the layout check cannot see (`console` through a variable).
 
 ## Consequences

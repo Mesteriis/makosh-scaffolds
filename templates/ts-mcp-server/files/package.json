@@ -9,8 +9,8 @@
     "start": "node src/main.ts",
     "layout": "node scripts/check-repo-structure.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "check": "node scripts/check-repo-structure.ts && npm run --silent typecheck && node --test \"src/**/*.test.ts\""
+    "test": "node --test --test-timeout=30000 \"src/**/*.test.ts\"",
+    "check": "node scripts/check-repo-structure.ts && npm run --silent typecheck && node --test --test-timeout=30000 \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
