@@ -1,0 +1,38 @@
+# Renders every variant of every template with Makosh Git's scaffold CLI and runs make check in each project.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Makosh Git at a pinned commit, not a tag: its loader and engine are what the templates are checked against.
+      - uses: actions/checkout@v4
+        with:
+          repository: Mesteriis/bb-marketplace
+          ref: aeabf0dc5d0be722d8ddad84fbbf6f1f631f653b
+          path: makosh
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # The go.mod of the Go template asks for its toolchain itself.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+      - name: Install uv and Poetry
+        run: pip install uv==0.13.10 poetry==2.5.2
+      - name: Install the scaffold CLI's dependencies
+        run: npm ci
+        working-directory: makosh/plugins/bb-git-dashboard
+      - name: Check every template
+        run: sh scripts/check-templates.sh makosh/plugins/bb-git-dashboard "$RUNNER_TEMP/templates"
