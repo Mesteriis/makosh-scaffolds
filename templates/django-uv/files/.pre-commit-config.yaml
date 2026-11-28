@@ -1,0 +1,24 @@
+repos:
+{{#tool=uv}}
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.10
+    hooks:
+      - id: uv-lock
+        args: [--project, src/web]
+        files: ^src/web/(pyproject\.toml|uv\.lock)$
+{{/tool}}
+{{#tool=poetry}}
+  - repo: https://github.com/python-poetry/poetry
+    rev: 2.5.2
+    hooks:
+      - id: poetry-check
+        args: [-C, ./src/web]
+      - id: poetry-lock
+        args: [-C, ./src/web]
+{{/tool}}
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

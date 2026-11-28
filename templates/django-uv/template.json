@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "django-uv",
+  "title": {"en": "Django site (uv or Poetry)", "ru": "Сайт на Django (uv или Poetry)"},
+  "description": {
+    "en": "Django 6.1 in src/web/ with Ruff, mypy and django-stubs, pytest-django and a migration check; Celery, Docker, pylint and bandit optional; uv or Poetry.",
+    "ru": "Django 6.1 в src/web/ с Ruff, mypy и django-stubs, pytest-django и проверкой миграций; Celery, Docker, pylint и bandit по желанию; uv или Poetry."
+  },
+  "params": [
+    {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
+    {"name": "tool", "kind": "choice", "default": "uv", "choices": ["uv", "poetry"], "label": {"en": "Dependency manager", "ru": "Менеджер зависимостей"}},
+    {"name": "celery", "kind": "flag", "default": false, "label": {"en": "Celery worker (Redis broker)", "ru": "Воркер Celery (брокер Redis)"}},
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile and compose.yaml in docker/ (gunicorn)", "ru": "Dockerfile и compose.yaml в docker/ (gunicorn)"}},
+    {"name": "strictLint", "kind": "flag", "default": false, "label": {"en": "pylint with pylint-django, and bandit", "ru": "pylint с pylint-django и bandit"}}
+  ],
+  "when": {
+    "src/web/config/celery.py": "celery",
+    "src/web/core/tasks.py": "celery",
+    "src/web/tests/test_tasks.py": "celery",
+    "docker/**": "docker"
+  },
+  "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "db.sqlite3", "staticfiles/"],
+  "editorconfig": "[*.py]\nindent_size = 4\n\n[*.html]\nindent_size = 2\n",
+  "ci": {"lockfile": false, "make": true}
+}
