@@ -21,14 +21,22 @@ LAYERS = {
 BOOTSTRAP = {"core.app": {"api"}}
 
 
-def imports(path: Path) -> set[str]:
+def imports(path: Path, module: str) -> set[str]:
+    """What a module imports, as absolute names: a relative import resolved from the module's package, and for
+    `from X import Y` both X and X.Y (Y may be a module of package X, as `from apps.system import infrastructure`)."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    package = module.split(".") if path.name == "__init__.py" else module.split(".")[:-1]
     found: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            found.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            base = package[: len(package) - node.level + 1] if node.level else []
+            target = ".".join([*base, *(node.module.split(".") if node.module else [])])
+            if not target:
+                continue
+            found.add(target)
+            found.update(target + "." + alias.name for alias in node.names if alias.name != "*")
     return found
 
 
@@ -64,7 +72,7 @@ def test_every_import_follows_the_dependency_direction() -> None:
     problems = [
         f"{module} imports {target}: {reason}"
         for module, path in modules()
-        for target in sorted(imports(path))
+        for target in sorted(imports(path, module))
         if (reason := broken(module, target))
     ]
     assert problems == []
@@ -83,3 +91,24 @@ def test_the_check_refuses_what_the_direction_forbids() -> None:
     assert broken("apps.system.api.router", "api.router") == "apps may not import api"
     assert broken("apps.billing.api.router", "apps.system.contracts.health") is None
     assert broken("core.app", "api.router") is None
+
+
+def test_imports_are_read_as_absolute_names_whatever_their_form(tmp_path: Path) -> None:
+    module = tmp_path / "bad.py"
+    module.write_text(
+        "from ..infrastructure.version import SettingsVersion\nfrom apps.system import infrastructure\nimport core.settings\n"
+    )
+    assert imports(module, "apps.system.domain.bad") == {
+        "apps.system.infrastructure.version",
+        "apps.system.infrastructure.version.SettingsVersion",
+        "apps.system",
+        "apps.system.infrastructure",
+        "core.settings",
+    }
+    package = tmp_path / "__init__.py"
+    package.write_text("from .ports import VersionSource\n")
+    assert imports(package, "apps.system.domain") == {
+        "apps.system.domain.ports",
+        "apps.system.domain.ports.VersionSource",
+    }
+    assert broken("apps.system.domain.bad", "apps.system.infrastructure") == "domain may not import infrastructure"

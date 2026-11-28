@@ -5,9 +5,10 @@ imports is checked by their own tests and linters. Prints each misplaced path wi
 exits with 0 when every path fits. Ignored files (.gitignore) are not looked at. `make layout`, part of `make check`.
 """
 
+import re
 import subprocess
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 ROOT_FILES = {
     ".editorconfig", ".env.example", ".gitattributes", ".gitignore", ".pre-commit-config.yaml", "AGENTS.md",
@@ -24,6 +25,7 @@ FRONTEND_FILES = {"Makefile", "package.json", "package-lock.json", "index.html",
                   "vite.config.ts", "eslint.config.js"}
 FRONTEND_LAYERS = {"app", "pages", "widgets", "features", "entities", "shared"}
 SLICED = {"pages", "widgets", "features", "entities"}
+SPECIFIER = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']""")
 
 
 def backend(parts: tuple[str, ...]) -> str | None:
@@ -31,6 +33,8 @@ def backend(parts: tuple[str, ...]) -> str | None:
         return None if parts[0] in BACKEND_FILES else "src/backend/ holds " + ", ".join(sorted(BACKEND_FILES | BACKEND_PACKAGES))
     if parts[0] not in BACKEND_PACKAGES:
         return "the backend's root is api/, apps/, core/, runtime/ and tests/"
+    if parts[0] == "apps" and len(parts) == 2 and parts[1] != "__init__.py":
+        return "apps/ holds bounded contexts, each a folder; no module of its own"
     if parts[0] == "apps" and len(parts) > 2 and parts[2] not in CONTEXT_LAYERS and parts[2] != "__init__.py":
         return "a context in apps/ holds " + ", ".join(sorted(CONTEXT_LAYERS))
     return None
@@ -47,6 +51,22 @@ def frontend(parts: tuple[str, ...]) -> str | None:
         return "no layer " + parts[0] + "/ in Feature-Sliced Design (" + ", ".join(sorted(FRONTEND_LAYERS)) + ")"
     if parts[0] in SLICED and len(parts) == 2:
         return parts[0] + "/ holds slices, each a folder with its index.ts"
+    return None
+
+
+def slice_rule(file: str, specifier: str) -> str | None:
+    """Why a frontend import breaks the slices' rule, or None: from outside a slice only through its index.ts
+    ("@/<layer>/<slice>"), and no slice of a layer imports another of the same layer. (Layer direction is ESLint's.)"""
+    own = re.match(r"^src/frontend/([^/]+)/([^/]+)/", file)
+    target = re.match(r"^@/([^/]+)/([^/]+)(/.+)?$", specifier)
+    if not target or target[1] not in SLICED:
+        return None
+    if own and own[1] == target[1] and own[2] == target[2]:
+        return None
+    if own and own[1] == target[1]:
+        return f"slices of {target[1]}/ do not import each other ({own[2]} imports {target[2]})"
+    if target[3]:
+        return f"import {target[1]}/{target[2]} through its index.ts: @/{target[1]}/{target[2]}"
     return None
 
 
@@ -92,6 +112,12 @@ def main() -> int:
               if len(PurePosixPath(path).parts) > 4 and path.startswith("src/frontend/") and PurePosixPath(path).parts[2] in SLICED}
     problems += [(slice_, "a slice is used through its index.ts, which is missing") for slice_ in sorted(slices)
                  if slice_ + "/index.ts" not in paths]
+    top = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
+    for file in paths:
+        if re.match(r"^src/frontend/.+\.(ts|vue)$", file) and not file.startswith("src/frontend/tests/") and (top / file).is_file():
+            for specifier in SPECIFIER.findall((top / file).read_text(encoding="utf-8")):
+                if rule := slice_rule(file, specifier):
+                    problems.append((file, rule))
     for path, rule in problems:
         print(f"{path}: {rule}", file=sys.stderr)
     return 1 if problems else 0

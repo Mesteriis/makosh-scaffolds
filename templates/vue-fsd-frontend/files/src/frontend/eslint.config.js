@@ -5,7 +5,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 // Feature-Sliced Design: a layer imports only the layers below it (app > pages > widgets > features > entities > shared), through
-// the "@/" alias; relative imports may not climb out of a slice.
+// the "@/" alias. Imports go through "@/" everywhere, also inside a slice: a relative import may go down (./), never up
+// (../). Which slice a file may import into is checked by scripts/ (the layout check), not here.
 const below = {
   app: [],
   pages: ["app"],
@@ -19,7 +20,7 @@ const layerRules = Object.entries(below).map(([layer, above]) => ({
   rules: {
     "no-restricted-imports": ["error", {
       patterns: [
-        {group: ["../*"], message: "Import through \"@/\": a relative import may not leave its slice."},
+        {group: ["../*"], message: "Import through \"@/\": no relative import goes up a folder."},
         ...above.map(name => ({group: ["@/" + name, "@/" + name + "/*"], message: "The " + layer + " layer may not import from " + name + "."})),
       ],
     }],

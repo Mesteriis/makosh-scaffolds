@@ -8,3 +8,6 @@
 **/.pytest_cache
 **/node_modules
 **/dist
+# The image runs the service: its tests and Makefile stay out.
+src/backend/tests
+src/backend/Makefile

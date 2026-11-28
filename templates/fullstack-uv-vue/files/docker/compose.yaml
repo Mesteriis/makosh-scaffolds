@@ -6,6 +6,10 @@ services:
     env_file:
       - path: ../.env
         required: false
+    # environment wins over env_file: a .env copied from .env.example (its keys empty) cannot put the API on the
+    # container's loopback, where nginx would not reach it.
+    environment:
+      API_HOST: 0.0.0.0
     # The frontend starts once the API answers: nginx passes /api/ to it from the first request.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health', timeout=2)"]
@@ -17,7 +21,7 @@ services:
       context: ..
       dockerfile: docker/frontend.Dockerfile
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       backend:
         condition: service_healthy

@@ -11,7 +11,9 @@
   - `core/` — settings and the application's bootstrap; `runtime/` — workers, once there are some;
   - `tests/` — pytest, with the import direction of [0003](docs/adr/0003-backend-dependency-direction.md) checked.
 - `src/frontend/` — the web UI: Vue 3, Vite and TypeScript with the Feature-Sliced Design layers right in it
-  ([0004](docs/adr/0004-frontend-layers.md)); its `system` entity reads the backend's health.
+  ([0004](docs/adr/0004-frontend-layers.md)); its `system` entity reads the backend's health. ESLint checks the
+  layers' direction, the layout check that a slice is used only through its `index.ts`; what a slice exports is left
+  to review.
 - `specs/openapi/` — the API's OpenAPI document, the contract both sides are checked against
   ([0005](docs/adr/0005-http-contract.md)).
 - `docs/adr/` — architecture decisions; [the first one](docs/adr/0001-repository-layout.md) is this layout.

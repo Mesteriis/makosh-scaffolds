@@ -18,7 +18,15 @@ direction of dependencies, so that a change in a page never reaches into what th
 - Its code follows Feature-Sliced Design, with the layers right at `src/frontend/`: `app/` (the entry, the router,
   what wires the app), `pages/`, `widgets/` for large blocks several pages share, `features/`, `entities/` when the
   app has business entities, and `shared/` (UI kit, libraries, config). A layer imports only the layers below it, through the `@/` alias, and a slice is used through
-  its `index.ts`. ESLint checks the direction (`eslint.config.js`).
+  its `index.ts`.
+- What is checked, and by what:
+  - ESLint (`eslint.config.js`): a layer imports only the layers below it; imports go through `@/`, a relative one
+    never goes up a folder.
+  - The layout check (`scripts/check-repo-structure.mjs`): the layers and their folders; each slice of pages, widgets, features and
+    entities has its `index.ts`; from outside a slice an import reaches it only through that index
+    (`@/features/counter`, not `@/features/counter/model/…`); no slice imports another of its own layer.
+  - vue-tsc checks the types of every layer, imported or not.
+  - What is left to review: what goes into a slice's public API, and whether code sits in the right layer and slice.
 - The root holds the files about the repository (README, licence, changelog, agent instructions, editor and Git
   settings, CI) and the root `Makefile`, which runs the app's targets in its folder.
 - `docs/adr/` keeps the decisions, `specs/` the contracts the app consumes, `scripts/` the repository's own scripts,

@@ -14,7 +14,9 @@
   - `shared/` — the UI kit, libraries and config any layer may use;
   - `tests/` — unit and component tests (Vitest, Vue Test Utils).
 
-  A layer imports only the layers below it, through `@/`; ESLint checks it.
+  A layer imports only the layers below it, through `@/` (ESLint checks it); a slice is used from outside only through
+  its `index.ts`, and slices of one layer do not import each other (the layout check checks it). What a slice exports
+  and where code belongs is left to review ([0001](docs/adr/0001-repository-layout.md)).
 - `docs/adr/` — architecture decisions; [the first one](docs/adr/0001-repository-layout.md) is this layout.
 - `specs/` — the contracts of the APIs the app calls, once it calls some.
 - `scripts/check-repo-structure.mjs` — checks the layout; `make check` runs it.

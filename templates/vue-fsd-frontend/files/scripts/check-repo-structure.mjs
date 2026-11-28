@@ -2,6 +2,8 @@
 // Prints each misplaced path with the rule it breaks and exits with 1; exits with 0 when every path fits. Ignored
 // files (.gitignore) are not looked at. Node.js and Git only: `make layout`, part of `make check`.
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const rootFiles = new Set([
   ".editorconfig", ".env.example", ".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "CLAUDE.md",
@@ -46,5 +48,24 @@ const problems = paths.flatMap(path => { const rule = misplaced(path); return ru
 // Every slice of pages, widgets, features and entities has its public API.
 const slices = new Set(paths.flatMap(path => /^src\/frontend\/(pages|widgets|features|entities)\/([^/]+)\/.+/.exec(path)?.slice(1, 3).join("/") ?? []));
 for (const slice of slices) if (!paths.includes("src/frontend/" + slice + "/index.ts")) problems.push("src/frontend/" + slice + ": a slice is used through its index.ts, which is missing");
+// A slice is used from outside only through its index.ts ("@/<layer>/<slice>"), and the slices of one layer do not import
+// each other; inside its own slice a file imports what it likes. (Which layer may import which is ESLint's rule.)
+const sliced = new Set(["pages", "widgets", "features", "entities"]);
+const specifiers = text => [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)].map(match => match[1]);
+export function sliceRule(file, specifier) {
+  const own = /^src\/frontend\/([^/]+)\/([^/]+)\//.exec(file);
+  const target = /^@\/([^/]+)\/([^/]+)(\/.+)?$/.exec(specifier);
+  if (!target || !sliced.has(target[1])) return null;
+  const inside = own && own[1] === target[1] && own[2] === target[2];
+  if (inside) return null;
+  if (own && own[1] === target[1]) return "slices of " + target[1] + "/ do not import each other (" + own[2] + " imports " + target[2] + ")";
+  if (target[3]) return "import " + target[1] + "/" + target[2] + " through its index.ts: @/" + target[1] + "/" + target[2];
+  return null;
+}
+for (const file of paths.filter(path => /^src\/frontend\/.+\.(?:ts|vue)$/.test(path) && !path.startsWith("src/frontend/tests/"))) {
+  let text = "";
+  try { text = readFileSync(join(root, file), "utf8"); } catch { continue; }
+  for (const specifier of specifiers(text)) { const rule = sliceRule(file, specifier); if (rule) problems.push(file + ": " + rule); }
+}
 for (const line of problems) console.error(line);
 process.exitCode = problems.length ? 1 : 0;

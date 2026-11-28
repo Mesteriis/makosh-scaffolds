@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["env.d.ts", "app", "pages", "features", "shared", "tests", "vite.config.ts"]
+  "include": ["env.d.ts", "app", "pages", "widgets", "features", "entities", "shared", "tests", "vite.config.ts"]
 }
