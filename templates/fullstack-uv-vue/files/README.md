@@ -179,6 +179,12 @@ Logs, request ids, traces and metrics ([0008](docs/adr/0008-observability.md)); 
 {{#sentry}}
 - Errors go to Sentry when `SENTRY_DSN` is set, without users, cookies, headers, bodies or local variables. The DSN
   is a secret: put it in `.env`, never in a committed file.
+- Run by an AI coding agent, sentry-sdk 3 writes a hint to stderr, not JSON (`[sentry] Sentry will get errors…`);
+  `SENTRY_AGENT_HINTS=0` hides it, and CI and ordinary shells never get it.
+{{#http}}
+- After SIGTERM the API exits with the signal's status (143 in a container), as uvicorn raises the signal again once
+  it has stopped cleanly; the telemetry is sent before that.
+{{/http}}
 {{#frontend}}
 - The frontend reports to Sentry when `VITE_SENTRY_DSN` is set at build time. That DSN is public, as it is built into
   the bundle: set it in CI or the build's environment, not in the repository.
