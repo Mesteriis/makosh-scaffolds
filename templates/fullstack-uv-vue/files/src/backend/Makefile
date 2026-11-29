@@ -1,4 +1,9 @@
+{{#http}}
 .PHONY: bootstrap check lint test fmt openapi
+{{/http}}
+{{^http}}
+.PHONY: bootstrap check lint test fmt
+{{/http}}
 
 # Creates the environment and uv.lock; commit uv.lock afterwards.
 bootstrap:
@@ -17,7 +22,9 @@ test:
 fmt:
 	uv run ruff check --fix .
 	uv run ruff format .
+{{#http}}
 
 # Writes the service's OpenAPI document to specs/; the parity tests fail until it matches.
 openapi:
 	uv run python -m api.openapi
+{{/http}}

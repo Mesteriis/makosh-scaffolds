@@ -13,23 +13,49 @@ top-level model, behind a package wrapper that adds nothing.
 
 ## Decision
 
+{{#http}}
 `src/backend/` is the service root and the root of its manifests, tests and tools. Its imports start with `api.*`,
 `apps.*`, `core.*` and `runtime.*`:
+{{/http}}
+{{^http}}
+`src/backend/` is the service root and the root of its manifests, tests and tools. Its imports start with `apps.*`,
+`core.*` and `runtime.*` (and `api.*` once there is an HTTP API):
+{{/http}}
 
 ```text
 src/backend/
+{{#http}}
   api/        HTTP versioning and the root router; no context's request or response models
+{{/http}}
   apps/       bounded contexts
+{{#http}}
   core/       the minimal shared kernel: settings, the application's bootstrap
+{{/http}}
+{{^http}}
+  core/       the minimal shared kernel: settings
+{{/http}}
+{{^runtimeEntry}}
   runtime/    workers, consumers, schedulers, once there are some
+{{/runtimeEntry}}
+{{#runtimeEntry}}
+  runtime/    the entry points besides the HTTP API: workers, consumers such as a bot, the command line
+{{/runtimeEntry}}
+{{#http}}
   main.py
+{{/http}}
   tests/      mirroring the packages
   pyproject.toml
 ```
 
 Each context in `apps/<context>/` has the same layers: `api/` (transport and wiring), `application/` (use cases),
 `contracts/` (its typed boundary models), `domain/` (rules and the ports it needs) and `infrastructure/` (adapters
+{{#http}}
 that implement the ports). The first context, `system`, answers `GET /api/v1/system/health`.
+{{/http}}
+{{^http}}
+that implement the ports); `api/` comes with an HTTP API. The first context, `system`, holds the health use case the
+entry points call.
+{{/http}}
 
 ## Consequences
 

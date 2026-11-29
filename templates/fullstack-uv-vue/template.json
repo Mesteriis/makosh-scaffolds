@@ -1,17 +1,61 @@
 {
   "format": 2,
   "id": "fullstack-uv-vue",
-  "title": {"en": "Fullstack: FastAPI and Vue", "ru": "Фулстек: FastAPI и Vue"},
+  "title": {"en": "Python application: API, Vue, worker, bot, CLI", "ru": "Приложение на Python: API, Vue, воркер, бот, CLI"},
   "description": {
-    "en": "A FastAPI backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) and a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), the OpenAPI contract in specs/ checked by both; Docker optional.",
-    "ru": "Бэкенд на FastAPI и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) и фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), контракт OpenAPI в specs/ проверяют обе стороны; Docker по желанию."
+    "en": "A Python backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in specs/, a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), a background worker, a Telegram bot on aiogram, a command line; Docker optional.",
+    "ru": "Бэкенд на Python и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) с выбранными точками входа: API на FastAPI с контрактом OpenAPI в specs/, фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), фоновый воркер, Telegram-бот на aiogram, командная строка; Docker по желанию."
   },
   "params": [
     {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
-    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfiles (backend, nginx frontend) and compose.yaml in docker/", "ru": "Dockerfile (бэкенд, фронтенд на nginx) и compose.yaml в docker/"}}
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfiles and compose.yaml in docker/ for what the project runs", "ru": "Dockerfile и compose.yaml в docker/ для того, что запускает проект"}},
+    {"name": "http", "kind": "flag", "default": true, "label": {"en": "HTTP API on FastAPI, its OpenAPI contract in specs/", "ru": "HTTP API на FastAPI, контракт OpenAPI в specs/"}},
+    {"name": "frontend", "kind": "flag", "default": true, "label": {"en": "Web frontend: Vue 3 and Vite in src/frontend/", "ru": "Веб-интерфейс: Vue 3 и Vite в src/frontend/"}},
+    {"name": "worker", "kind": "flag", "default": false, "label": {"en": "Background worker in runtime/worker.py", "ru": "Фоновый воркер в runtime/worker.py"}},
+    {"name": "bot", "kind": "flag", "default": false, "label": {"en": "Telegram bot on aiogram in runtime/bot/", "ru": "Telegram-бот на aiogram в runtime/bot/"}},
+    {"name": "cli", "kind": "flag", "default": false, "label": {"en": "Command line in runtime/cli.py", "ru": "Командная строка в runtime/cli.py"}}
   ],
-  "modules": [{"id": "frontend-vue-fsd"}],
-  "when": {"docker/**": "docker"},
+  "modules": [{"id": "frontend-vue-fsd", "when": "frontend"}],
+  "requires": {"frontend": "http"},
+  "computed": {
+    "services": {"any": ["http", "worker", "bot"]},
+    "entry": {"any": ["http", "worker", "bot", "cli"]},
+    "processes": {"any": ["worker", "bot"]},
+    "runtimeEntry": {"any": ["worker", "bot", "cli"]}
+  },
+  "checks": [
+    {"worker": true, "bot": true, "cli": true, "docker": true},
+    {"frontend": false, "worker": true, "docker": true},
+    {"http": false, "bot": true, "docker": true},
+    {"http": false, "worker": true, "cli": true},
+    {"http": false, "cli": true, "docker": true},
+    {"http": false, "docker": true}
+  ],
+  "when": {
+    "docker/**": "docker",
+    "docker/compose.yaml": "services",
+    "docker/backend.Dockerfile*": "entry",
+    "docker/frontend.Dockerfile*": "frontend",
+    "docker/nginx.conf": "frontend",
+    "src/frontend/**": "frontend",
+    "docs/adr/0004-frontend-layers.md": "frontend",
+    "docs/adr/0005-http-contract.md": "http",
+    "specs/openapi/**": "http",
+    "specs/README.md": "!http",
+    "src/backend/main.py": "http",
+    "src/backend/api/**": "http",
+    "src/backend/core/app.py": "http",
+    "src/backend/apps/system/api/**": "http",
+    "src/backend/tests/apps/system/test_health_api.py": "http",
+    "src/backend/tests/test_openapi.py": "http",
+    "src/backend/tests/apps/system/test_read_health.py": "!http",
+    "src/backend/runtime/worker.py": "worker",
+    "src/backend/tests/runtime/test_worker.py": "worker",
+    "src/backend/runtime/bot/**": "bot",
+    "src/backend/tests/runtime/test_bot.py": "bot",
+    "src/backend/runtime/cli.py": "cli",
+    "src/backend/tests/runtime/test_cli.py": "cli"
+  },
   "verbatim": ["src/frontend/**/*.vue"],
   "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "node_modules/", "dist/", "coverage/"],
   "editorconfig": "[*.py]\nindent_size = 4\n\n[*.{vue,ts,js,css,html}]\nindent_size = 2\n",

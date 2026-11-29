@@ -1,7 +1,13 @@
 """Checks the repository layout of docs/adr/0001-repository-layout.md over the files Git tracks or would add.
 
+{{#frontend}}
 The backend's service root (docs/adr/0002) and the frontend's layers (docs/adr/0004) are checked too; the direction of
 imports is checked by their own tests and linters. Prints each misplaced path with the rule it breaks and exits with 1;
+{{/frontend}}
+{{^frontend}}
+The backend's service root (docs/adr/0002) is checked too; the direction of imports is checked by its own test. Prints
+each misplaced path with the rule it breaks and exits with 1;
+{{/frontend}}
 exits with 0 when every path fits. Ignored files (.gitignore) are not looked at. `make layout`, part of `make check`.
 """
 
@@ -26,13 +32,23 @@ FRONTEND_FILES = {"Makefile", "package.json", "package-lock.json", "index.html",
 FRONTEND_LAYERS = {"app", "pages", "widgets", "features", "entities", "shared"}
 SLICED = {"pages", "widgets", "features", "entities"}
 SPECIFIER = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']""")
+{{^http}}
+# Without the HTTP API the backend has no api/ package and no main.py (docs/adr/0002).
+BACKEND_FILES = BACKEND_FILES - {"main.py"}
+BACKEND_PACKAGES = BACKEND_PACKAGES - {"api"}
+{{/http}}
 
 
 def backend(parts: tuple[str, ...]) -> str | None:
     if len(parts) == 1:
         return None if parts[0] in BACKEND_FILES else "src/backend/ holds " + ", ".join(sorted(BACKEND_FILES | BACKEND_PACKAGES))
     if parts[0] not in BACKEND_PACKAGES:
+{{#http}}
         return "the backend's root is api/, apps/, core/, runtime/ and tests/"
+{{/http}}
+{{^http}}
+        return "the backend's root is apps/, core/, runtime/ and tests/; api/ comes with an HTTP API"
+{{/http}}
     if parts[0] == "apps" and len(parts) == 2 and parts[1] != "__init__.py":
         return "apps/ holds bounded contexts, each a folder; no module of its own"
     if parts[0] == "apps" and len(parts) > 2 and parts[2] not in CONTEXT_LAYERS and parts[2] != "__init__.py":
@@ -81,13 +97,23 @@ def misplaced(path: str) -> str | None:
     if top == "src":
         if parts[1] == "backend":
             return backend(parts[2:]) if len(parts) > 2 else None
+{{#frontend}}
         if parts[1] == "frontend":
             return frontend(parts[2:]) if len(parts) > 2 else None
         return "src/ holds src/backend/ and src/frontend/"
+{{/frontend}}
+{{^frontend}}
+        return "src/ holds src/backend/ only; src/frontend/ comes with a web frontend"
+{{/frontend}}
     if top == "tests" and (len(parts) < 3 or parts[1] not in {"contract", "e2e"}):
         return "tests/ at the root holds contract/ and e2e/ tests between the applications"
     if path.endswith((".py", ".ts", ".vue")) and top not in {"scripts", "tests"}:
+{{#frontend}}
         return "code lives in src/backend/, src/frontend/, scripts/ or tests/"
+{{/frontend}}
+{{^frontend}}
+        return "code lives in src/backend/, scripts/ or tests/"
+{{/frontend}}
     return None
 
 

@@ -10,15 +10,31 @@ license = "MIT"
 license = "Apache-2.0"
 {{/license}}
 dependencies = [
+{{#http}}
     "fastapi==0.165.0",
     "uvicorn==0.54.0",
+{{/http}}
+{{^http}}
+    "pydantic==2.14.4",
+{{/http}}
+{{#bot}}
+    "aiogram==3.34.0",
+{{/bot}}
 ]
 
 [dependency-groups]
 dev = [
+{{#bot}}
+    "aiogram[test]==3.34.0",
+{{/bot}}
+{{#http}}
     "httpx2==2.16.2",
+{{/http}}
     "mypy==2.4.1",
     "pytest==9.2.0",
+{{#bot}}
+    "pytest-asyncio==1.5.0",
+{{/bot}}
     "ruff==0.17.6",
 ]
 
@@ -36,9 +52,18 @@ extend-select = ["B", "I", "UP", "SIM", "RUF", "ASYNC"]
 [tool.mypy]
 strict = true
 warn_unreachable = true
+{{#http}}
 files = ["main.py", "api", "apps", "core", "runtime", "tests"]
+{{/http}}
+{{^http}}
+files = ["apps", "core", "runtime", "tests"]
+{{/http}}
 
 [tool.pytest]
 addopts = ["-ra", "--strict-markers"]
 pythonpath = ["."]
 testpaths = ["tests"]
+{{#bot}}
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+{{/bot}}

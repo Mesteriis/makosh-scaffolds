@@ -1,7 +1,13 @@
 """The dependency direction of docs/adr/0003-backend-dependency-direction.md, read from the imports of every module.
 
+{{#http}}
 Top level: api -> apps, core; runtime -> apps, core; apps -> core; core -> nothing above it (core.app, the bootstrap,
 mounts the root router). Inside a context: api -> application, contracts, infrastructure (wiring); application ->
+{{/http}}
+{{^http}}
+Top level: api -> apps, core; runtime -> apps, core; apps -> core; core -> nothing above it. Inside a context:
+api -> application, contracts, infrastructure (wiring); application ->
+{{/http}}
 domain, contracts; infrastructure -> domain, contracts; domain -> contracts; contracts -> nothing of the context.
 A context imports another one only through its contracts.
 """
@@ -18,7 +24,12 @@ LAYERS = {
     "domain": {"contracts"},
     "contracts": set(),
 }
+{{#http}}
 BOOTSTRAP = {"core.app": {"api"}}
+{{/http}}
+{{^http}}
+BOOTSTRAP: dict[str, set[str]] = {}
+{{/http}}
 
 
 def imports(path: Path, module: str) -> set[str]:
@@ -90,7 +101,12 @@ def test_the_check_refuses_what_the_direction_forbids() -> None:
     assert broken("core.settings", "apps.system.contracts.health") == "core may not import apps"
     assert broken("apps.system.api.router", "api.router") == "apps may not import api"
     assert broken("apps.billing.api.router", "apps.system.contracts.health") is None
+{{#http}}
     assert broken("core.app", "api.router") is None
+{{/http}}
+{{^http}}
+    assert broken("core.app", "api.router") == "core may not import api"
+{{/http}}
 
 
 def test_imports_are_read_as_absolute_names_whatever_their_form(tmp_path: Path) -> None:

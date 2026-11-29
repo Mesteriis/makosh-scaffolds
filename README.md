@@ -12,7 +12,7 @@ the New project form; each project made from one is checked by `make check` from
 | `go-service-with-web` | A Go service in `src/service/` with an optional React UI in `src/frontend/` |
 | `bb-plugin` | A BB plugin in TypeScript with core, adapters and ui layers |
 | `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint |
-| `fullstack-uv-vue` | A FastAPI backend in `src/backend/` (flat service root, bounded contexts, import direction checked) and a Vue frontend in `src/frontend/`, the OpenAPI contract in `specs/` checked by both |
+| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/` |
 | `ha-integration-hacs` | A Home Assistant custom integration in `custom_components/<domain>/` as HACS expects it, tested with pytest-homeassistant; the manifest, `hacs.json` and translations checked |
 | `ha-lovelace-card` | A Home Assistant dashboard card on lit in `src/card/`, built by esbuild into `dist/` for HACS, with a check that `dist/` is the build of the sources |
 | `android-compose-app` | An Android app on Gradle with the wrapper: Jetpack Compose in `app/`, the logic in plain Kotlin in `domain/`, versions in a catalog; lint, unit tests and a debug build without an emulator |
@@ -40,7 +40,8 @@ modules/<id>/files/…      its files, laid out as in the project
   each with a `label` in English and Russian. `name`, `description`, `author`, `license`, `year`, `contributing` and
   `codeOfConduct` are asked for every template and are not listed.
 - `when` — glob → condition: a file is written only when the condition holds (`docker`, `!docker`,
-  `variant=fastapi`, `variant!=fastapi`).
+  `variant=fastapi`, `variant!=fastapi`); a file several globs match needs all their conditions (`docker/**` and
+  `docker/compose.yaml`).
 - `rename` — glob → path in the project, for two files that become one (the two licence texts).
 - `verbatim` — globs of files copied byte for byte, for files that write `{{ }}` themselves (Vue templates).
 - `ignore`, `editorconfig` — lines added to the common `.gitignore`, sections added to `.editorconfig`.
@@ -74,6 +75,11 @@ newer Makosh Git") takes everything of format 1 and also:
 `modules/frontend-vue-fsd` holds the Vue frontend files that `vue-fsd-frontend` and `fullstack-uv-vue` share byte for
 byte; the files where they differ (the home page, `base.css`, `vite.config.ts`) and each one's own slices stay in
 the templates.
+
+`fullstack-uv-vue` is a format 2 template with flags for its entry points: `http` and `frontend` (which `requires`
+`http`) on, `worker`, `bot` and `cli` off — its defaults render the project it rendered before them, byte for byte.
+`computed` flags (`services`, `entry`) decide which Docker files a project gets, and six `checks` render the
+combinations the variants one change at a time miss.
 
 Binary files (icons) are copied as they are; a binary file may not be executable or sit in `scripts/`.
 

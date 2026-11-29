@@ -13,8 +13,14 @@ framework, one context reaches into another's internals.
 
 ## Decision
 
+{{#http}}
 - Top level: `api` may import `apps` and `core`; `runtime` may import `apps` and `core`; `apps` may import
   `core`; `core` imports none of them, except the bootstrap (`core.app`), which mounts the root router.
+{{/http}}
+{{^http}}
+- Top level: `api` may import `apps` and `core`; `runtime` may import `apps` and `core`; `apps` may import
+  `core`; `core` imports none of them (with an HTTP API its bootstrap, `core.app`, would mount the root router).
+{{/http}}
 - Inside a context: `api` → `application`, `contracts`, `infrastructure` (to wire the adapters); `application` →
   `domain`, `contracts`; `infrastructure` → `domain`, `contracts`; `domain` → `contracts`; `contracts` imports
   nothing of the context.

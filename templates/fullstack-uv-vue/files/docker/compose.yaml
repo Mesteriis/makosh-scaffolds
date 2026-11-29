@@ -1,4 +1,5 @@
 services:
+{{#http}}
   backend:
     build:
       context: ..
@@ -6,16 +7,33 @@ services:
     env_file:
       - path: ../.env
         required: false
+{{#frontend}}
     # environment wins over env_file: a .env copied from .env.example (its keys empty) cannot put the API on the
     # container's loopback, where nginx would not reach it.
+{{/frontend}}
+{{^frontend}}
+    # environment wins over env_file: a .env copied from .env.example (its keys empty) cannot put the API on the
+    # container's loopback, where the published port would not reach it.
+{{/frontend}}
     environment:
       API_HOST: 0.0.0.0
+{{^frontend}}
+    ports:
+      - "127.0.0.1:8000:8000"
+{{/frontend}}
+{{#frontend}}
     # The frontend starts once the API answers: nginx passes /api/ to it from the first request.
+{{/frontend}}
+{{^frontend}}
+    # Healthy once the API answers.
+{{/frontend}}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/system/health', timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 10
+{{/http}}
+{{#frontend}}
   frontend:
     build:
       context: ..
@@ -25,3 +43,28 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+{{/frontend}}
+{{#processes}}
+  # The project's other processes run on the backend's image with their own command; SIGTERM stops each.
+{{/processes}}
+{{#worker}}
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    command: ["python", "-m", "runtime.worker"]
+    env_file:
+      - path: ../.env
+        required: false
+{{/worker}}
+{{#bot}}
+  # BOT_TOKEN comes from ../.env; without it this service stops at once with the reason, and the others run on.
+  bot:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    command: ["python", "-m", "runtime.bot"]
+    env_file:
+      - path: ../.env
+        required: false
+{{/bot}}

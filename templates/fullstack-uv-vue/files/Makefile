@@ -1,33 +1,91 @@
+{{#frontend}}
 # The backend lives in src/backend/ and the frontend in src/frontend/, each with its own Makefile; this one runs their
 # targets there and checks the layout. WEB=0 leaves the frontend out of check (CI checks it in a job of its own where one
 # image cannot hold both Python and Node.js).
+{{/frontend}}
+{{^frontend}}
+# The backend lives in src/backend/ with its own Makefile; this one runs its targets there and checks the layout.
+{{/frontend}}
 BACKEND := src/backend
+{{#frontend}}
 FRONTEND := src/frontend
 WEB ?= 1
+{{/frontend}}
 
+{{#frontend}}
 .PHONY: bootstrap check layout lint test fmt openapi web-check dev-backend dev-frontend
+{{/frontend}}
+{{^frontend}}
+{{#http}}
+.PHONY: bootstrap check layout lint test fmt openapi dev-backend
+{{/http}}
+{{^http}}
+.PHONY: bootstrap check layout lint test fmt
+{{/http}}
+{{/frontend}}
+{{#worker}}
+.PHONY: dev-worker
+{{/worker}}
+{{#bot}}
+.PHONY: dev-bot
+{{/bot}}
+{{#cli}}
+.PHONY: cli
+{{/cli}}
 
 bootstrap:
 	$(MAKE) -C $(BACKEND) bootstrap
+{{#frontend}}
 	$(MAKE) -C $(FRONTEND) install
+{{/frontend}}
 
 check: layout
 	$(MAKE) -C $(BACKEND) check
+{{#frontend}}
 ifneq ($(WEB),0)
 check: web-check
 endif
+{{/frontend}}
 
+{{#http}}
 lint test fmt openapi:
+{{/http}}
+{{^http}}
+lint test fmt:
+{{/http}}
 	$(MAKE) -C $(BACKEND) $@
 
+{{#frontend}}
 web-check:
 	$(MAKE) -C $(FRONTEND) check
 
+{{/frontend}}
 layout:
 	uv run --project $(BACKEND) python scripts/check_repo_structure.py
+{{#http}}
 
 dev-backend:
 	uv run --project $(BACKEND) python $(BACKEND)/main.py
+{{/http}}
+{{#frontend}}
 
 dev-frontend:
 	$(MAKE) -C $(FRONTEND) dev
+{{/frontend}}
+{{#worker}}
+
+# The worker's module runs from the backend's root, where its imports start.
+dev-worker:
+	cd $(BACKEND) && uv run python -m runtime.worker
+{{/worker}}
+{{#bot}}
+
+dev-bot:
+	cd $(BACKEND) && uv run python -m runtime.bot
+{{/bot}}
+{{#cli}}
+
+# make cli ARGS=health
+cli:
+	cd $(BACKEND) && uv run python -m runtime.cli $(ARGS)
+{{/cli}}
