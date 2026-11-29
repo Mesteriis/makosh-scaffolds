@@ -51,6 +51,11 @@ def imports(path: Path, module: str) -> set[str]:
     return found
 
 
+{{#telemetry}}
+TELEMETRY = {"structlog", "opentelemetry", "sentry_sdk", "prometheus_client", "prometheus_fastapi_instrumentator"}
+
+
+{{/telemetry}}
 def broken(module: str, target: str) -> str | None:
     """Why importing target from module breaks the direction, or None."""
     source, aim = module.split("."), target.split(".")
@@ -72,6 +77,12 @@ def broken(module: str, target: str) -> str | None:
         where = source[2] if source[0] == "apps" and len(source) > 2 else source[0]
         return f"{where} may not import {aim[0]} (only core.jobs, infrastructure and runtime)"
 {{/jobs}}
+{{#telemetry}}
+    # The telemetry's libraries belong to core.observability (docs/adr/0008); the rest logs through the standard library.
+    if aim[0] in TELEMETRY and source[:2] != ["core", "observability"]:
+        where = source[2] if source[0] == "apps" and len(source) > 2 else source[0]
+        return f"{where} may not import {aim[0]} (only core.observability)"
+{{/telemetry}}
     if aim[0] not in TOP or (aim[0] == source[0] and source[0] != "apps"):
         return None
     if aim[0] != source[0] and aim[0] not in TOP[source[0]] | BOOTSTRAP.get(module, set()):
@@ -194,3 +205,22 @@ def test_the_jobs_libraries_stay_in_core_jobs_infrastructure_and_runtime() -> No
     assert broken("core.jobs.broker", "taskiq_redis") is None
     assert broken("runtime.worker", "taskiq.receiver") is None
 {{/jobs}}
+{{#telemetry}}
+
+
+def test_the_telemetry_libraries_stay_in_core_observability() -> None:
+    assert (
+        broken("apps.system.domain.ports", "structlog") == "domain may not import structlog (only core.observability)"
+    )
+    assert (
+        broken("runtime.worker", "opentelemetry.trace")
+        == "runtime may not import opentelemetry (only core.observability)"
+    )
+    assert broken("core.settings", "sentry_sdk") == "core may not import sentry_sdk (only core.observability)"
+    assert broken("apps.system.infrastructure.database", "prometheus_client") == (
+        "infrastructure may not import prometheus_client (only core.observability)"
+    )
+    assert broken("core.observability.logs", "structlog") is None
+    assert broken("core.observability.tracing", "opentelemetry.sdk.trace") is None
+    assert broken("runtime.worker", "logging") is None
+{{/telemetry}}

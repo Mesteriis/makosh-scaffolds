@@ -4,5 +4,14 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+{{#telemetry}}
+      # Read at build time into the bundle, so substituted here, from the shell's environment or the root file:
+      # docker compose --env-file .env -f docker/compose.yaml up --build.
+      args:
+        VITE_OTEL_ENDPOINT: ${VITE_OTEL_ENDPOINT:-}
+{{#sentry}}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+{{/sentry}}
+{{/telemetry}}
     ports:
       - "127.0.0.1:8080:8080"

@@ -22,3 +22,6 @@
 {{#jobs}}
 | [0007](0007-background-jobs-taskiq-redis.md) | Background jobs: taskiq on Redis Streams | `core/jobs/`, `runtime/worker.py`, `runtime/scheduler.py`, `runtime/jobs.py`; delivery at least once, one scheduler |
 {{/jobs}}
+{{#telemetry}}
+| [0008](0008-observability.md) | Observability: structured logs, request ids, traces and metrics | `core/observability/`, set up by each entry point; traces only with a collector; secrets masked |
+{{/telemetry}}

@@ -4,12 +4,25 @@ import logging
 
 from core.jobs.connection import UNREACHABLE, ping, reason
 from core.jobs.settings import JobsNotConfiguredError, JobsSettings
+{{#telemetry}}
+from core.observability.metrics import dependency_up
+{{/telemetry}}
 
 log = logging.getLogger(__name__)
 
 
 class RedisBrokerProbe:
+{{^telemetry}}
     async def reachable(self) -> bool:
+{{/telemetry}}
+{{#telemetry}}
+    async def reachable(self) -> bool:
+        up = await self._reachable()
+        dependency_up("redis", up)
+        return up
+
+    async def _reachable(self) -> bool:
+{{/telemetry}}
         try:
             settings = JobsSettings.from_env()
         except JobsNotConfiguredError as error:

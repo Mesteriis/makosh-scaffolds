@@ -3,13 +3,16 @@
   "id": "vue-fsd-frontend",
   "title": {"en": "Vue frontend (Feature-Sliced Design)", "ru": "Фронтенд на Vue (Feature-Sliced Design)"},
   "description": {
-    "en": "Vue 3, Vite and TypeScript in src/frontend/ with the Feature-Sliced Design layers, their import direction checked by ESLint; vue-tsc, Vitest, Vue Test Utils; nginx Docker image optional.",
-    "ru": "Vue 3, Vite и TypeScript в src/frontend/ со слоями Feature-Sliced Design, направление импортов проверяет ESLint; vue-tsc, Vitest, Vue Test Utils; Docker-образ с nginx по желанию."
+    "en": "Vue 3, Vite and TypeScript in src/frontend/ with the Feature-Sliced Design layers, their import direction checked by ESLint; vue-tsc, Vitest, Vue Test Utils; OpenTelemetry request tracing, Sentry and an nginx Docker image optional.",
+    "ru": "Vue 3, Vite и TypeScript в src/frontend/ со слоями Feature-Sliced Design, направление импортов проверяет ESLint; vue-tsc, Vitest, Vue Test Utils; трассировка запросов OpenTelemetry, Sentry и Docker-образ с nginx по желанию."
   },
   "params": [
-    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile (nginx) and compose.yaml in docker/", "ru": "Dockerfile (nginx) и compose.yaml в docker/"}}
+    {"name": "docker", "kind": "flag", "default": false, "label": {"en": "Dockerfile (nginx) and compose.yaml in docker/", "ru": "Dockerfile (nginx) и compose.yaml в docker/"}},
+    {"name": "telemetry", "kind": "flag", "default": false, "label": {"en": "Telemetry: OpenTelemetry tracing of the app's requests", "ru": "Телеметрия: трассировка запросов приложения OpenTelemetry"}},
+    {"name": "sentry", "kind": "flag", "default": false, "label": {"en": "Sentry: error reports", "ru": "Sentry: отчёты об ошибках"}}
   ],
-  "modules": [{"id": "frontend-vue-fsd"}],
+  "modules": [{"id": "frontend-vue-fsd"}, {"id": "frontend-observability", "when": "telemetry"}],
+  "requires": {"sentry": "telemetry"},
   "when": {"docker/**": "docker"},
   "verbatim": ["src/frontend/**/*.vue"],
   "ignore": ["node_modules/", "dist/", "coverage/"],

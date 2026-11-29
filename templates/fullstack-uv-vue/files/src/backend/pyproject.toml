@@ -27,9 +27,40 @@ dependencies = [
 {{/db}}
 {{#jobs}}
     "redis==8.2.0",
+{{^telemetry}}
     "taskiq==0.13.0",
+{{/telemetry}}
+{{#telemetry}}
+    "taskiq[opentelemetry]==0.13.0",
+{{/telemetry}}
     "taskiq-redis==1.2.4",
 {{/jobs}}
+{{#telemetry}}
+    "opentelemetry-exporter-otlp-proto-http==1.45.2",
+{{#http}}
+    "opentelemetry-instrumentation-fastapi==0.66b2",
+{{/http}}
+{{#jobs}}
+    "opentelemetry-instrumentation-redis==0.66b2",
+{{/jobs}}
+{{#db}}
+    "opentelemetry-instrumentation-sqlalchemy==0.66b2",
+{{/db}}
+    "opentelemetry-sdk==1.45.2",
+    "prometheus-client==0.26.0",
+{{#http}}
+    "prometheus-fastapi-instrumentator==8.1.0",
+{{/http}}
+    "structlog==26.1.0",
+{{/telemetry}}
+{{#sentry}}
+{{#http}}
+    "sentry-sdk[fastapi]==3.0.1",
+{{/http}}
+{{^http}}
+    "sentry-sdk==3.0.1",
+{{/http}}
+{{/sentry}}
 ]
 
 [dependency-groups]
@@ -70,7 +101,18 @@ required-version = ">=0.5.14"
 line-length = 120
 
 [tool.ruff.lint]
+{{^telemetry}}
 extend-select = ["B", "I", "UP", "SIM", "RUF", "ASYNC"]
+{{/telemetry}}
+{{#telemetry}}
+# T20: no print() — logs go through the structured logging (docs/adr/0008); the command line's output and the tests'
+# helpers are print's own.
+extend-select = ["B", "I", "UP", "SIM", "RUF", "ASYNC", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"runtime/cli.py" = ["T201"]
+"tests/**" = ["T201"]
+{{/telemetry}}
 
 [tool.mypy]
 strict = true

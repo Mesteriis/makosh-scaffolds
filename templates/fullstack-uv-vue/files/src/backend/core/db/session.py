@@ -6,6 +6,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from core.db.settings import DatabaseSettings
+{{#telemetry}}
+from core.observability.tracing import instrument_engine
+{{/telemetry}}
 
 _engine: AsyncEngine | None = None
 _sessions: async_sessionmaker[AsyncSession] | None = None
@@ -18,6 +21,10 @@ def engine() -> AsyncEngine:
         _engine = create_async_engine(
             DatabaseSettings.from_env().url(), pool_pre_ping=True, connect_args={"timeout": 5}
         )
+{{#telemetry}}
+        # The queries' spans, while tracing (docs/adr/0008).
+        instrument_engine(_engine)
+{{/telemetry}}
     return _engine
 
 

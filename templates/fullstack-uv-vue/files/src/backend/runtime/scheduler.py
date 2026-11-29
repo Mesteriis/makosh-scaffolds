@@ -20,6 +20,9 @@ from taskiq.schedule_sources import LabelScheduleSource
 from core.jobs.broker import broker
 from core.jobs.connection import RedisUnreachableError, reason, redis_or_stop
 from core.jobs.settings import JobsNotConfiguredError, JobsSettings
+{{#telemetry}}
+from core.observability.setup import setup_observability, shutdown_observability
+{{/telemetry}}
 
 log = logging.getLogger("scheduler")
 SEND_TIMEOUT = 3.0
@@ -71,12 +74,24 @@ async def serve(settings: JobsSettings) -> int:
 
 
 def main() -> None:
+{{^telemetry}}
     logging.basicConfig(level=logging.INFO)
     try:
         settings = JobsSettings.from_env()
         code = asyncio.run(serve(settings))
     except (JobsNotConfiguredError, RedisUnreachableError, ValueError) as error:
         sys.exit(str(error))
+{{/telemetry}}
+{{#telemetry}}
+    try:
+        setup_observability("scheduler")
+        settings = JobsSettings.from_env()
+        code = asyncio.run(serve(settings))
+    except (JobsNotConfiguredError, RedisUnreachableError, ValueError) as error:
+        sys.exit(str(error))
+    finally:
+        shutdown_observability()
+{{/telemetry}}
     sys.exit(code)
 
 

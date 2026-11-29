@@ -3,8 +3,8 @@
   "id": "fullstack-uv-vue",
   "title": {"en": "Python application: API, Vue, worker, bot, CLI", "ru": "Приложение на Python: API, Vue, воркер, бот, CLI"},
   "description": {
-    "en": "A Python backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in specs/, a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), a background worker, a Telegram bot on aiogram, a command line; PostgreSQL with migrations, background jobs on Redis and Docker optional.",
-    "ru": "Бэкенд на Python и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) с выбранными точками входа: API на FastAPI с контрактом OpenAPI в specs/, фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), фоновый воркер, Telegram-бот на aiogram, командная строка; PostgreSQL с миграциями, фоновые задачи на Redis и Docker по желанию."
+    "en": "A Python backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in specs/, a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), a background worker, a Telegram bot on aiogram, a command line; PostgreSQL with migrations, jobs on Redis, telemetry, Sentry and Docker optional.",
+    "ru": "Бэкенд на Python и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) с выбранными точками входа: API на FastAPI с контрактом OpenAPI в specs/, фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), фоновый воркер, Telegram-бот на aiogram, командная строка; PostgreSQL с миграциями, задачи на Redis, телеметрия, Sentry и Docker по желанию."
   },
   "params": [
     {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
@@ -15,10 +15,12 @@
     {"name": "bot", "kind": "flag", "default": false, "label": {"en": "Telegram bot on aiogram in runtime/bot/", "ru": "Telegram-бот на aiogram в runtime/bot/"}},
     {"name": "cli", "kind": "flag", "default": false, "label": {"en": "Command line in runtime/cli.py", "ru": "Командная строка в runtime/cli.py"}},
     {"name": "db", "kind": "flag", "default": false, "label": {"en": "PostgreSQL with SQLAlchemy and Alembic migrations, an example context notes", "ru": "PostgreSQL с SQLAlchemy и миграциями Alembic, пример контекста notes"}},
-    {"name": "jobs", "kind": "flag", "default": false, "label": {"en": "Background jobs: taskiq on Redis, run by the worker, plus a scheduler", "ru": "Фоновые задачи: taskiq на Redis, их выполняет воркер, плюс планировщик"}}
+    {"name": "jobs", "kind": "flag", "default": false, "label": {"en": "Background jobs: taskiq on Redis, run by the worker, plus a scheduler", "ru": "Фоновые задачи: taskiq на Redis, их выполняет воркер, плюс планировщик"}},
+    {"name": "telemetry", "kind": "flag", "default": false, "label": {"en": "Telemetry: structured logs, request ids, OpenTelemetry traces", "ru": "Телеметрия: структурные логи, id запросов, трассировка OpenTelemetry"}},
+    {"name": "sentry", "kind": "flag", "default": false, "label": {"en": "Sentry: error reports", "ru": "Sentry: отчёты об ошибках"}}
   ],
-  "modules": [{"id": "frontend-vue-fsd", "when": "frontend"}],
-  "requires": {"frontend": "http", "jobs": "worker"},
+  "modules": [{"id": "frontend-vue-fsd", "when": "frontend"}, {"id": "frontend-observability", "when": ["frontend", "telemetry"]}],
+  "requires": {"frontend": "http", "jobs": "worker", "sentry": "telemetry"},
   "computed": {
     "services": {"any": ["http", "worker", "bot"]},
     "stack": {"any": ["http", "worker", "bot", "db", "jobs"]},
@@ -26,8 +28,11 @@
     "image": {"any": ["http", "worker", "bot", "cli", "db", "jobs"]},
     "probed": {"any": ["db", "jobs"]},
     "integration": {"any": ["db", "jobs"]},
+    "lifespan": {"any": ["db", "jobs", "telemetry"]},
+    "jobsOrTelemetry": {"any": ["jobs", "telemetry"]},
     "processes": {"any": ["worker", "bot"]},
-    "runtimeEntry": {"any": ["worker", "bot", "cli"]}
+    "runtimeEntry": {"any": ["worker", "bot", "cli"]},
+    "serviceEnv": {"any": ["db", "jobs", "telemetry"]}
   },
   "checks": [
     {"worker": true, "bot": true, "cli": true, "docker": true},
@@ -41,7 +46,10 @@
     {"worker": true, "bot": true, "cli": true, "db": true},
     {"worker": true, "jobs": true},
     {"worker": true, "jobs": true, "db": true, "docker": true},
-    {"http": false, "worker": true, "jobs": true, "bot": true, "cli": true}
+    {"http": false, "worker": true, "jobs": true, "bot": true, "cli": true},
+    {"worker": true, "bot": true, "cli": true, "db": true, "jobs": true, "docker": true, "telemetry": true, "sentry": true},
+    {"http": false, "worker": true, "bot": true, "cli": true, "docker": true, "telemetry": true, "sentry": true},
+    {"db": true, "docker": true, "telemetry": true}
   ],
   "when": {
     "docker/**": "docker",
@@ -86,14 +94,29 @@
     "src/backend/apps/system/infrastructure/probes.py": "jobs",
     "src/backend/runtime/jobs.py": "jobs",
     "src/backend/runtime/scheduler.py": "jobs",
-    "src/backend/tests/conftest.py": "jobs",
+    "src/backend/tests/conftest.py": "jobsOrTelemetry",
     "src/backend/tests/core/test_redis_settings.py": "jobs",
     "src/backend/tests/apps/system/test_report*.py": "jobs",
     "src/backend/tests/apps/system/test_report_api.py": "http",
     "src/backend/tests/runtime/test_jobs.py": "jobs",
     "src/backend/tests/runtime/test_scheduler.py": "jobs",
     "src/backend/tests/integration/test_redis.py": "jobs",
-    "docs/adr/0007-background-jobs-taskiq-redis.md": "jobs"
+    "docs/adr/0007-background-jobs-taskiq-redis.md": "jobs",
+    "src/backend/core/observability/**": "telemetry",
+    "src/backend/core/observability/requests.py": "http",
+    "src/backend/core/observability/errors.py": "sentry",
+    "src/backend/core/jobs/context.py": "telemetry",
+    "src/backend/tests/observability/**": "telemetry",
+    "src/backend/tests/observability/test_telemetry_requests.py": "http",
+    "src/backend/tests/observability/test_telemetry_metrics.py": "http",
+    "src/backend/tests/observability/test_telemetry_errors.py": "sentry",
+    "src/backend/tests/observability/test_telemetry_propagation.py": "sentry",
+    "src/backend/tests/observability/test_telemetry_errors*.py": "http",
+    "src/backend/tests/observability/test_telemetry_jobs*.py": "jobs",
+    "docs/adr/0008-observability.md": "telemetry",
+    "src/backend/tests/integration/test_telemetry*.py": "telemetry",
+    "src/backend/tests/integration/test_telemetry_redis*.py": "jobs",
+    "src/backend/tests/integration/test_telemetry_redis.py": "http"
   },
   "verbatim": ["src/frontend/**/*.vue"],
   "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "node_modules/", "dist/", "coverage/"],

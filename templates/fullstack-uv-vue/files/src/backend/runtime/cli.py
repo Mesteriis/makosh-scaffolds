@@ -49,6 +49,9 @@ from core.db.session import dispose
 from core.jobs.broker import close
 from core.jobs.settings import JobsNotConfiguredError, JobsSettings
 {{/jobs}}
+{{#telemetry}}
+from core.observability.setup import setup_observability, shutdown_observability
+{{/telemetry}}
 from core.settings import Settings
 {{#jobs}}
 
@@ -130,7 +133,12 @@ async def notes(action: str, text: str | None) -> str:
 {{/db}}
 
 
+{{^telemetry}}
 def main(argv: Sequence[str] | None = None) -> int:
+{{/telemetry}}
+{{#telemetry}}
+def run(argv: Sequence[str] | None = None) -> int:
+{{/telemetry}}
     parser = argparse.ArgumentParser(prog="python -m runtime.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("version", help="print the version")
@@ -187,6 +195,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 {{/jobs}}
 {{/db}}
     return 0
+{{#telemetry}}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """The command, with its log lines on stderr (docs/adr/0008) and the telemetry sent before it returns."""
+    try:
+        setup_observability("cli")
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
+    try:
+        return run(argv)
+    finally:
+        shutdown_observability()
+{{/telemetry}}
 
 
 if __name__ == "__main__":

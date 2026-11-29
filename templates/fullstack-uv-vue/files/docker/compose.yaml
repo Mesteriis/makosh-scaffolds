@@ -18,6 +18,12 @@ services:
 {{/frontend}}
     environment:
       API_HOST: 0.0.0.0
+{{#telemetry}}
+      # Each service names itself in traces and logs, whatever the root file says. The other telemetry settings
+      # (OTEL_EXPORTER_OTLP_ENDPOINT, SENTRY_DSN, LOG_LEVEL...) come from env_file only: a ${X:-} here would blank them
+      # whenever compose runs without the root file (docs/adr/0008).
+      OTEL_SERVICE_NAME: "{{name}}-api"
+{{/telemetry}}
 {{#db}}
       # The database in the stack, whatever the root file says for local runs; its user and password as compose
       # substitutes them for postgres (make up: the root file, or the shell's environment).
@@ -65,6 +71,20 @@ services:
     build:
       context: ..
       dockerfile: docker/frontend.Dockerfile
+{{#telemetry}}
+      # Read at build time into the bundle, so substituted here (env_file does not reach a build): make up passes the
+{{^sentry}}
+      # root file. Empty: no export of the browser's spans.
+{{/sentry}}
+{{#sentry}}
+      # root file. Empty: no export of the browser's spans, no Sentry.
+{{/sentry}}
+      args:
+        VITE_OTEL_ENDPOINT: ${VITE_OTEL_ENDPOINT:-}
+{{#sentry}}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+{{/sentry}}
+{{/telemetry}}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -84,14 +104,28 @@ services:
     # Redis lost, or not there within 30 s of the start: the worker stops with the reason (code 1) and compose starts it
     # again. SIGTERM lets running tasks finish for JOBS_SHUTDOWN_GRACE (8 s) and the broker close (5 s), below this.
     restart: unless-stopped
+{{^telemetry}}
     stop_grace_period: 15s
+{{/telemetry}}
+{{#telemetry}}
+    # And the telemetry's last spans and errors are sent (3 s): 18 s in all.
+    stop_grace_period: 20s
+{{/telemetry}}
 {{/jobs}}
     env_file:
       - path: ../.env
         required: false
-{{#probed}}
+{{#serviceEnv}}
     environment:
-{{/probed}}
+{{/serviceEnv}}
+{{#telemetry}}
+      OTEL_SERVICE_NAME: "{{name}}-worker"
+{{#jobs}}
+      # With WORKER_METRICS_PORT set in the root file, the metrics are served on the stack's network only (no port is
+      # published): a collector in the stack reads worker:<port>/metrics.
+      WORKER_METRICS_HOST: 0.0.0.0
+{{/jobs}}
+{{/telemetry}}
 {{#db}}
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -129,6 +163,9 @@ services:
       - path: ../.env
         required: false
     environment:
+{{#telemetry}}
+      OTEL_SERVICE_NAME: "{{name}}-scheduler"
+{{/telemetry}}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
@@ -146,9 +183,12 @@ services:
     env_file:
       - path: ../.env
         required: false
-{{#probed}}
+{{#serviceEnv}}
     environment:
-{{/probed}}
+{{/serviceEnv}}
+{{#telemetry}}
+      OTEL_SERVICE_NAME: "{{name}}-bot"
+{{/telemetry}}
 {{#db}}
       DB_HOST: postgres
       DB_PORT: "5432"

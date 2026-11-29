@@ -24,6 +24,9 @@ from apps.system.infrastructure.version import SettingsVersion
 {{#db}}
 from core.db.session import dispose
 {{/db}}
+{{#telemetry}}
+from core.observability.setup import setup_observability, shutdown_observability
+{{/telemetry}}
 from core.settings import Settings
 
 log = logging.getLogger("worker")
@@ -93,11 +96,22 @@ async def serve() -> None:
 
 
 def main() -> None:
+{{^telemetry}}
     logging.basicConfig(level=logging.INFO)
     try:
         asyncio.run(serve())
     except ValueError as error:
         sys.exit(str(error))
+{{/telemetry}}
+{{#telemetry}}
+    try:
+        setup_observability("worker")
+        asyncio.run(serve())
+    except ValueError as error:
+        sys.exit(str(error))
+    finally:
+        shutdown_observability()
+{{/telemetry}}
 
 
 if __name__ == "__main__":
@@ -129,9 +143,18 @@ from core.db.session import dispose
 from core.jobs.broker import REDELIVER_AFTER_MS, broker
 from core.jobs.connection import UNREACHABLE, RedisUnreachableError, redis_or_stop
 from core.jobs.settings import JobsNotConfiguredError, JobsSettings
+{{#telemetry}}
+from core.observability.metrics import serve_metrics
+from core.observability.setup import setup_observability, shutdown_observability
+{{/telemetry}}
 
 log = logging.getLogger("worker")
+{{^telemetry}}
 # With the grace (8 s), within compose's stop_grace_period of 15 s.
+{{/telemetry}}
+{{#telemetry}}
+# With the grace (8 s) and the telemetry's 3 s, within compose's stop_grace_period of 20 s.
+{{/telemetry}}
 BROKER_SHUTDOWN = 5.0
 {{#db}}
 DATABASE_CLOSE = 2.0
@@ -215,7 +238,17 @@ def lost_redis(error: BaseException) -> BaseException | None:
 
 
 def main() -> None:
+{{^telemetry}}
     logging.basicConfig(level=logging.INFO)
+{{/telemetry}}
+{{#telemetry}}
+    try:
+        observability = setup_observability("worker")
+    except ValueError as error:
+        sys.exit(str(error))
+    if observability.metrics_port is not None:
+        serve_metrics(observability.metrics_port, observability.metrics_host)
+{{/telemetry}}
     try:
         settings = JobsSettings.from_env()
     except JobsNotConfiguredError as error:
@@ -235,6 +268,10 @@ def main() -> None:
     except ValueError as error:
         sys.exit(str(error))
     log.info("stopped")
+{{#telemetry}}
+    # The spans of the jobs that ended are sent now, at most 3 s: os._exit below runs no atexit handler.
+    shutdown_observability()
+{{/telemetry}}
     logging.shutdown()
     # Not asyncio.run, and no loop.close(): either would cancel a task still running, and taskiq would then record the
     # cancellation as the task's error and acknowledge it, losing the task. Leaving the process here keeps it

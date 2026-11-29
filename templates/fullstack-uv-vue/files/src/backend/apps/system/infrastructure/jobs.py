@@ -19,6 +19,9 @@ from apps.system.contracts.report import (
 )
 from core.jobs.broker import broker
 from core.jobs.connection import UNREACHABLE, reason
+{{#telemetry}}
+from core.jobs.context import request_label
+{{/telemetry}}
 from core.jobs.settings import JobsNotConfiguredError, JobsSettings
 
 WITHIN = 3.0
@@ -31,7 +34,12 @@ class BrokerJobQueue:
         try:
             async with asyncio.timeout(WITHIN):
                 task: AsyncTaskiqTask[Any] = await AsyncKicker(
+{{^telemetry}}
                     task_name=REPORT_HEALTH, broker=broker(), labels=dict(REPORT_LABELS)
+{{/telemetry}}
+{{#telemetry}}
+                    task_name=REPORT_HEALTH, broker=broker(), labels={**REPORT_LABELS, **request_label()}
+{{/telemetry}}
                 ).kiq()
         except FAILURES as error:
             raise JobsUnavailableError(reason(settings, error.__cause__ or error)) from None

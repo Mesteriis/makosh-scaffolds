@@ -42,8 +42,14 @@ hand, and nobody can say whether a job runs once, at least once or not at all wh
   - The worker and the scheduler wait for Redis 30 s when they start, then stop with the reason, code 1; a worker that
     loses Redis stops the same way. compose starts them again (`restart: unless-stopped`).
   - The scheduler logs a tick Redis does not take as one warning and tries again on the next.
+{{^telemetry}}
 - **Stopping.** SIGTERM makes the worker take no more jobs and wait for the running ones `JOBS_SHUTDOWN_GRACE`
   seconds (8), then close the broker within 5 s; compose gives it 15 s.
+{{/telemetry}}
+{{#telemetry}}
+- **Stopping.** SIGTERM makes the worker take no more jobs and wait for the running ones `JOBS_SHUTDOWN_GRACE`
+  seconds (8), then close the broker within 5 s and send its telemetry within 3 s (0008); compose gives it 20 s.
+{{/telemetry}}
   - A job still running then is not cancelled: taskiq would record the cancellation as the job's error and
     acknowledge it. The worker leaves it unacknowledged instead, for another worker to run again.
   - The scheduler stops at once.
@@ -68,4 +74,9 @@ hand, and nobody can say whether a job runs once, at least once or not at all wh
 - A loop in each process (the worker before this record): no queue, no retries, and two workers do the same work.
 - Redis lists (`ListQueueBroker`): a message is gone once read, so a killed worker loses its job.
 - Celery: more to configure, synchronous at its core.
+{{^telemetry}}
 - A dead-letter queue and OpenTelemetry now: no job needs them yet.
+{{/telemetry}}
+{{#telemetry}}
+- A dead-letter queue now: no job needs one yet.
+{{/telemetry}}

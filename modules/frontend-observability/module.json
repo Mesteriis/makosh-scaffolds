@@ -1,0 +1,7 @@
+{
+  "format": 2,
+  "when": {
+    "src/frontend/shared/observability/errors.ts": "sentry",
+    "src/frontend/tests/unit/telemetry-errors.spec.ts": "sentry"
+  }
+}

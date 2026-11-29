@@ -40,6 +40,14 @@ src/backend/
 {{#jobs}}
   core/jobs/  the background jobs: their settings, Redis and the broker, one per process (0007)
 {{/jobs}}
+{{#telemetry}}
+{{^sentry}}
+  core/observability/ logs, request ids, traces and metrics, set up once per entry point (0008)
+{{/sentry}}
+{{#sentry}}
+  core/observability/ logs, request ids, traces, metrics and error reports, set up once per entry point (0008)
+{{/sentry}}
+{{/telemetry}}
 {{^runtimeEntry}}
   runtime/    workers, consumers, schedulers, once there are some
 {{/runtimeEntry}}

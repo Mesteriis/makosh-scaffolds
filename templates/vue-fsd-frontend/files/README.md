@@ -37,3 +37,18 @@ Needs Node.js 22.12 or newer (the template is checked with 24). Run the commands
   one), so two projects side by side keep their own containers, volumes and networks. Names that differ only in case
   or punctuation, such as `My.App` and `my-app`, give one Compose project.
 {{/docker}}
+{{#telemetry}}
+
+## Telemetry
+
+`shared/observability/` traces the app's requests with OpenTelemetry: a request to the app's own origin carries a W3C
+`traceparent` header, so the API's span is a child of the browser's. The spans are sent to `VITE_OTEL_ENDPOINT`, an
+OTLP/HTTP collector, when it is set at build time; without it they are only propagated. A failed API answer, passed to
+`failedRequest`, is told in the developer's console with its request id.
+{{#sentry}}
+
+Errors go to Sentry when `VITE_SENTRY_DSN` is set at build time; without it Sentry's code is not even loaded. No user,
+cookies, request headers, bodies or local variables are sent. The DSN is public, as it is built into the bundle: set it
+in CI or the build's environment, never in a committed file.
+{{/sentry}}
+{{/telemetry}}

@@ -32,6 +32,11 @@ framework, one context reaches into another's internals.
 - taskiq, taskiq-redis and redis are imported only by `core.jobs`, a context's `infrastructure` and `runtime`, which
   runs the jobs (0007). A job that joins contexts lives in `runtime`; the contexts queue it by its name.
 {{/jobs}}
+{{#telemetry}}
+- structlog, OpenTelemetry, prometheus-client and the other telemetry libraries are imported only by
+  `core.observability` (0008); the rest of the code logs through the standard `logging` and asks
+  `core.observability` for the rest.
+{{/telemetry}}
 - `tests/architecture/test_import_boundaries.py` reads the imports of every module and fails on one that breaks this;
   it is part of `make check`.
 

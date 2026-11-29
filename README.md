@@ -11,8 +11,8 @@ the New project form; each project made from one is checked by `make check` from
 | `django-uv` | A Django site in `src/web/` on uv or Poetry, with Celery, Docker, pylint and bandit optional |
 | `go-service-with-web` | A Go service in `src/service/` with an optional React UI in `src/frontend/` |
 | `bb-plugin` | A BB plugin in TypeScript with core, adapters and ui layers |
-| `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint |
-| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/`; PostgreSQL with SQLAlchemy and Alembic migrations (`db`) and background jobs on taskiq and Redis (`jobs`) as options |
+| `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint; OpenTelemetry request tracing and Sentry optional |
+| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/`; PostgreSQL with SQLAlchemy and Alembic migrations (`db`) background jobs on taskiq and Redis (`jobs`), telemetry (`telemetry`: structured logs, OpenTelemetry traces, Prometheus metrics) and Sentry (`sentry`) as options |
 | `ha-integration-hacs` | A Home Assistant custom integration in `custom_components/<domain>/` as HACS expects it, tested with pytest-homeassistant; the manifest, `hacs.json` and translations checked |
 | `ha-lovelace-card` | A Home Assistant dashboard card on lit in `src/card/`, built by esbuild into `dist/` for HACS, with a check that `dist/` is the build of the sources |
 | `android-compose-app` | An Android app on Gradle with the wrapper: Jetpack Compose in `app/`, the logic in plain Kotlin in `domain/`, versions in a catalog; lint, unit tests and a debug build without an emulator |
@@ -78,7 +78,8 @@ newer Makosh Git") takes everything of format 1 and also:
 
 `modules/frontend-vue-fsd` holds the Vue frontend files that `vue-fsd-frontend` and `fullstack-uv-vue` share byte for
 byte; the files where they differ (the home page, `base.css`, `vite.config.ts`) and each one's own slices stay in
-the templates.
+the templates. `modules/frontend-observability` adds the frontend's telemetry to both, with their `telemetry` flag:
+OpenTelemetry tracing of its requests, and Sentry with `sentry`.
 
 `fullstack-uv-vue` is a format 2 template with flags for its entry points: `http` and `frontend` (which `requires`
 `http`) on, `worker`, `bot` and `cli` off — its defaults render the project it rendered before them, byte for byte.
@@ -88,7 +89,9 @@ the example context `notes`, Alembic migrations in `src/backend/`, `make check-i
 container, and `postgres` and a one-off `migrate` service in compose. `jobs` (off, `requires` `worker`) adds taskiq
 on Redis Streams: `core/jobs/`, the worker running the jobs, a scheduler, the example job `report_health` that the
 API, the bot and the command line queue, `make check-integration` against Redis in a container, and `redis` and
-`scheduler` services in compose.
+`scheduler` services in compose. `telemetry` (off) adds `core/observability/`: JSON logs with request and task ids
+and secrets masked, OpenTelemetry traces sent only to a configured collector, Prometheus metrics, and the frontend's
+request tracing; `sentry` (off, `requires` `telemetry`) adds error reports to Sentry, backend and frontend.
 
 Binary files (icons) are copied as they are; a binary file may not be executable or sit in `scripts/`.
 

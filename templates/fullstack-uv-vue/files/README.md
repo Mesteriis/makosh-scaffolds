@@ -149,6 +149,46 @@ every `WORKER_INTERVAL` seconds and on demand.
 {{/db}}
 {{/docker}}
 {{/jobs}}
+{{#telemetry}}
+
+## Observability
+
+Logs, request ids, traces and metrics ([0008](docs/adr/0008-observability.md)); the settings are in `.env.example`.
+
+{{^jobs}}
+- Logs are JSON lines on stderr with the `request_id`; `LOG_FORMAT=console` makes them readable at a terminal.
+{{/jobs}}
+{{#jobs}}
+- Logs are JSON lines on stderr with the `request_id`, and a job's lines with the request id that queued it and the
+  job's `task_id`; `LOG_FORMAT=console` makes them readable at a terminal.
+{{/jobs}}
+  Passwords, tokens and DSNs in them are masked.
+- Traces go to an OpenTelemetry collector only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, for example
+  `http://127.0.0.1:4318` for a local one; without it nothing is sent, and the log lines carry no `trace_id`.
+{{#http}}
+- `GET /metrics` gives the API's Prometheus metrics: requests by route, method and status class, their durations and
+  the process's metrics. It is outside `/api` and outside the OpenAPI document.
+{{#frontend}}
+  nginx does not pass it, so it is not seen on port 8080; a collector in the stack reads `backend:8000/metrics`.
+{{/frontend}}
+  With uvicorn's `--workers N`, prometheus-client needs `PROMETHEUS_MULTIPROC_DIR`.
+{{/http}}
+{{#jobs}}
+- The worker serves its jobs' metrics on `WORKER_METRICS_PORT`, when it is set.
+{{/jobs}}
+{{#sentry}}
+- Errors go to Sentry when `SENTRY_DSN` is set, without users, cookies, headers, bodies or local variables. The DSN
+  is a secret: put it in `.env`, never in a committed file.
+{{#frontend}}
+- The frontend reports to Sentry when `VITE_SENTRY_DSN` is set at build time. That DSN is public, as it is built into
+  the bundle: set it in CI or the build's environment, not in the repository.
+{{/frontend}}
+{{/sentry}}
+{{#docker}}
+- In compose the services read these settings from `.env` at the root, the shell's environment alone does not reach
+  them; each service names itself in traces (`OTEL_SERVICE_NAME`).
+{{/docker}}
+{{/telemetry}}
 
 ## Development
 
