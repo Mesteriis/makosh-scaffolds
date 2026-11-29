@@ -26,6 +26,12 @@ services:
       DB_NAME: ${DB_NAME:-app}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
 {{/db}}
+{{#jobs}}
+      # Redis in the stack; its password, if any, as compose substitutes it (empty: none).
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+{{/jobs}}
 {{^frontend}}
     ports:
       - "127.0.0.1:8000:8000"
@@ -41,11 +47,17 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-{{#db}}
+{{#probed}}
     depends_on:
+{{/probed}}
+{{#db}}
       migrate:
         condition: service_completed_successfully
 {{/db}}
+{{#jobs}}
+      redis:
+        condition: service_healthy
+{{/jobs}}
 {{/http}}
 {{#frontend}}
   frontend:
@@ -67,23 +79,62 @@ services:
       context: ..
       dockerfile: docker/backend.Dockerfile
     command: ["python", "-m", "runtime.worker"]
+{{#jobs}}
+    # Redis lost, or not there within 30 s of the start: the worker stops with the reason (code 1) and compose starts it
+    # again. SIGTERM lets running tasks finish for JOBS_SHUTDOWN_GRACE (8 s) and the broker close (5 s), below this.
+    restart: unless-stopped
+    stop_grace_period: 15s
+{{/jobs}}
     env_file:
       - path: ../.env
         required: false
-{{#db}}
+{{#probed}}
     environment:
+{{/probed}}
+{{#db}}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_USER: ${DB_USER:-app}
       DB_NAME: ${DB_NAME:-app}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
 {{/db}}
-{{#db}}
+{{#jobs}}
+      # Redis in the stack; its password, if any, as compose substitutes it (empty: none).
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+{{/jobs}}
+{{#probed}}
     depends_on:
+{{/probed}}
+{{#db}}
       migrate:
         condition: service_completed_successfully
 {{/db}}
+{{#jobs}}
+      redis:
+        condition: service_healthy
+{{/jobs}}
 {{/worker}}
+{{#jobs}}
+  # One instance only: a second scheduler sends every scheduled job twice. Do not scale this service (docs/adr/0007).
+  scheduler:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    command: ["python", "-m", "runtime.scheduler"]
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+{{/jobs}}
 {{#bot}}
   # BOT_TOKEN comes from ../.env; without it this service stops at once with the reason, and the others run on.
   bot:
@@ -94,19 +145,33 @@ services:
     env_file:
       - path: ../.env
         required: false
-{{#db}}
+{{#probed}}
     environment:
+{{/probed}}
+{{#db}}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_USER: ${DB_USER:-app}
       DB_NAME: ${DB_NAME:-app}
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
 {{/db}}
-{{#db}}
+{{#jobs}}
+      # Redis in the stack; its password, if any, as compose substitutes it (empty: none).
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+{{/jobs}}
+{{#probed}}
     depends_on:
+{{/probed}}
+{{#db}}
       migrate:
         condition: service_completed_successfully
 {{/db}}
+{{#jobs}}
+      redis:
+        condition: service_healthy
+{{/jobs}}
 {{/bot}}
 {{#db}}
   # PostgreSQL for the stack and for local runs on 127.0.0.1:${DB_PORT:-5432}. ${…} is read from the root file the
@@ -144,7 +209,34 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+{{/db}}
+{{#jobs}}
+  # Redis for the jobs, on 127.0.0.1:${REDIS_PORT:-6379} only, and on the stack's network for its services. The image
+  # starts it without protected mode, so the services reach it without a password; with REDIS_PASSWORD set it asks for
+  # it (an empty --requirepass asks for none). The password is an argument of the server's process, visible to ps inside
+  # this container only. The command is a list, not a shell, so that the image's entrypoint still runs the server as
+  # its own user, not root. The health check needs no password: NOAUTH also means the server answers, and as
+  # redis-cli exits with 0 on NOAUTH as on PONG, the check reads its answer.
+  redis:
+    image: redis:8.8.4-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-}"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -qE 'PONG|NOAUTH'"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+{{/jobs}}
+{{#probed}}
 
 volumes:
+{{/probed}}
+{{#db}}
   postgres-data:
 {{/db}}
+{{#jobs}}
+  redis-data:
+{{/jobs}}

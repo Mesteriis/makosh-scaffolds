@@ -1,3 +1,4 @@
+{{^jobs}}
 """The background worker: every WORKER_INTERVAL seconds (default 60) it runs the system context's health use case and
 logs the answer; SIGTERM or SIGINT stops it at once, between ticks. `python -m runtime.worker`."""
 
@@ -101,3 +102,148 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+{{/jobs}}
+{{#jobs}}
+"""The background worker: runs the jobs (runtime/jobs.py) that the scheduler and the entry points queue in Redis
+(docs/adr/0007). `python -m runtime.worker`.
+
+Starting, it waits for Redis at most 30 s, then stops with the reason and code 1. SIGTERM or SIGINT stops taking tasks
+and waits for the running ones at most JOBS_SHUTDOWN_GRACE seconds (8); a task still running then is left
+unacknowledged, and another worker runs it again later (at least once). A lost connection to Redis stops the worker the
+same way, with code 1: compose starts it again, and it waits for Redis as at the start.
+"""
+
+import asyncio
+import logging
+import os
+import signal
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+from taskiq.acks import AcknowledgeType
+from taskiq.receiver import Receiver
+
+{{#db}}
+from core.db.session import dispose
+{{/db}}
+from core.jobs.broker import REDELIVER_AFTER_MS, broker
+from core.jobs.connection import UNREACHABLE, RedisUnreachableError, redis_or_stop
+from core.jobs.settings import JobsNotConfiguredError, JobsSettings
+
+log = logging.getLogger("worker")
+# With the grace (8 s), within compose's stop_grace_period of 15 s.
+BROKER_SHUTDOWN = 5.0
+{{#db}}
+DATABASE_CLOSE = 2.0
+{{/db}}
+
+
+def stop_on_signals(loop: asyncio.AbstractEventLoop, stop: asyncio.Event) -> None:
+    """The first SIGTERM or SIGINT stops the worker gently; a second one ends it at once with code 1."""
+
+    def handle() -> None:
+        if stop.is_set():
+            log.warning("stopped again: leaving at once")
+            os._exit(1)
+        stop.set()
+
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        loop.add_signal_handler(signum, handle)
+
+
+def serve(settings: JobsSettings, loop: asyncio.AbstractEventLoop, stop: asyncio.Event) -> int:
+    """Runs the receiver until `stop` is set or Redis is lost; gives the exit code."""
+    import runtime.jobs  # noqa: F401  registers the jobs with the broker
+
+    on = broker()
+    # As taskiq's own worker does: the broker starts and stops as a worker's (WORKER_STARTUP/WORKER_SHUTDOWN events).
+    on.is_worker_process = True
+    receiver = Receiver(
+        on,
+        executor=ThreadPoolExecutor(max_workers=4),
+        max_async_tasks=100,
+        ack_type=AcknowledgeType.WHEN_SAVED,
+        wait_tasks_timeout=settings.shutdown_grace,
+    )
+    code = 0
+    try:
+        loop.run_until_complete(receiver.listen(stop))
+    except BaseException as error:
+        # The receiver runs in an anyio task group: a lost connection comes out wrapped in an ExceptionGroup.
+        lost = lost_redis(error)
+        if lost is None:
+            raise
+        log.error("redis connection lost at %s: %s", settings.address, type(lost).__name__)
+        code = 1
+        running = [task for task in asyncio.all_tasks(loop) if not task.done()]
+        if running:
+            loop.run_until_complete(asyncio.wait(running, timeout=settings.shutdown_grace))
+    left = [task for task in asyncio.all_tasks(loop) if not task.done()]
+    if left:
+        # Closing the broker or the database now would let a running job finish on a closed connection, record that as
+        # its result and be acknowledged: leave at once instead, the job unacknowledged in Redis.
+        log.warning(
+            "%d task(s) did not finish in %d s; left unacknowledged: another worker runs them again once they have"
+            " been idle %d s, on the next message it reads",
+            len(left),
+            settings.shutdown_grace,
+            REDELIVER_AFTER_MS // 1000,
+        )
+        return code
+    try:
+        loop.run_until_complete(asyncio.wait_for(on.shutdown(), BROKER_SHUTDOWN))
+    except UNREACHABLE as error:
+        log.warning("the broker did not close in %g s: %s", BROKER_SHUTDOWN, type(error).__name__)
+{{#db}}
+    try:
+        loop.run_until_complete(asyncio.wait_for(dispose(), DATABASE_CLOSE))
+    except (TimeoutError, OSError) as error:
+        log.warning("the database's engine did not close in %g s: %s", DATABASE_CLOSE, type(error).__name__)
+{{/db}}
+    return code
+
+
+def lost_redis(error: BaseException) -> BaseException | None:
+    """The Redis error in `error`, alone or inside (nested) exception groups; None when it is something else."""
+    if isinstance(error, UNREACHABLE):
+        return error
+    if isinstance(error, BaseExceptionGroup):
+        found = [lost_redis(inner) for inner in error.exceptions]
+        if found and all(found):
+            return found[0]
+    return None
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    try:
+        settings = JobsSettings.from_env()
+    except JobsNotConfiguredError as error:
+        sys.exit(str(error))
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    stop = asyncio.Event()
+    stop_on_signals(loop, stop)
+    try:
+        if not loop.run_until_complete(redis_or_stop(settings, stop, log)):
+            log.info("stopped while waiting for redis")
+            sys.exit(0)
+    except RedisUnreachableError as error:
+        sys.exit(str(error))
+    try:
+        code = serve(settings, loop, stop)
+    except ValueError as error:
+        sys.exit(str(error))
+    log.info("stopped")
+    logging.shutdown()
+    # Not asyncio.run, and no loop.close(): either would cancel a task still running, and taskiq would then record the
+    # cancellation as the task's error and acknowledge it, losing the task. Leaving the process here keeps it
+    # unacknowledged in Redis, for another worker to run again (docs/adr/0007).
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
+if __name__ == "__main__":
+    main()
+{{/jobs}}

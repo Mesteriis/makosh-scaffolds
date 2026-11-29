@@ -27,13 +27,31 @@
   - `core/` — settings, and with the API its bootstrap; `runtime/` — the entry points besides the HTTP API, each
     calling the contexts' application layer:
 {{#worker}}
+{{^jobs}}
     - `worker.py` — the background worker: the health use case every `WORKER_INTERVAL` seconds, stopped by SIGTERM;
+{{/jobs}}
+{{#jobs}}
+    - `worker.py` — the background worker: runs the jobs queued in Redis (taskiq), stopped by SIGTERM;
+    - `scheduler.py` — sends each job on its schedule, `report_health` every `WORKER_INTERVAL` seconds; one only;
+    - `jobs.py` — the jobs themselves: `report_health`, the health as the worker finds it;
+{{/jobs}}
 {{/worker}}
 {{#bot}}
+{{^jobs}}
     - `bot/` — the Telegram bot on aiogram, `/start` and `/health`; its token only it needs, in `bot/settings.py`;
+{{/jobs}}
+{{#jobs}}
+    - `bot/` — the Telegram bot on aiogram, `/start`, `/health` and `/report`, which queues the health report; its
+      token only it needs, in `bot/settings.py`;
+{{/jobs}}
 {{/bot}}
 {{#cli}}
+{{^jobs}}
     - `cli.py` — the command line: `version` and `health`;
+{{/jobs}}
+{{#jobs}}
+    - `cli.py` — the command line: `version`, `health`, `jobs report [--wait]` and `jobs result <task id>`;
+{{/jobs}}
 {{/cli}}
 {{/runtimeEntry}}
 {{#db}}
@@ -41,6 +59,10 @@
     unit of work; `apps/notes/` — the example context with data; `migrations/` and `alembic.ini` — the schema's
     Alembic migrations;
 {{/db}}
+{{#jobs}}
+  - `core/jobs/` — the background jobs ([0007](docs/adr/0007-background-jobs-taskiq-redis.md)): their settings, Redis
+    and taskiq's broker, one per process;
+{{/jobs}}
   - `tests/` — pytest, with the import direction of [0003](docs/adr/0003-backend-dependency-direction.md) checked.
 {{#frontend}}
 - `src/frontend/` — the web UI: Vue 3, Vite and TypeScript with the Feature-Sliced Design layers right in it
@@ -91,6 +113,42 @@
 {{/services}}
 {{/frontend}}
 {{/docker}}
+{{#jobs}}
+
+## Background jobs
+
+The worker runs jobs that the scheduler, the API, the bot and the command line queue in Redis with taskiq
+([0007](docs/adr/0007-background-jobs-taskiq-redis.md)); the example job, `report_health`, reports the health
+{{#db}}
+and the notes' count
+{{/db}}
+every `WORKER_INTERVAL` seconds and on demand.
+
+- Delivery is at least once: jobs go through Redis Streams with a consumer group, and taskiq acknowledges a job after
+  it has run and its result is saved. A job whose worker was killed, or stopped before the job ended, stays
+  unacknowledged; once it has been idle 10 minutes, another worker runs it again, on the next message that worker
+  reads (the scheduler queues one every `WORKER_INTERVAL` seconds). Without the scheduler, a left job waits for the
+  next job to be queued. A job may so run twice: keep jobs idempotent.
+- A failing job runs at most 3 times in all, and stops after its time limit (30 s for `report_health`).
+- A result stays in Redis for `JOBS_RESULT_TTL` seconds (3600). After that, `jobs result <task id>` and
+  `GET /api/v1/system/report/<task id>` say there is none: not finished, expired or unknown, which taskiq cannot tell
+  apart.
+- Without Redis, queueing gives up within 3 s with the reason: the API answers 503, the bot and the command line say
+  why. The worker and the scheduler wait for Redis 30 s when they start, then stop with the reason (code 1); in compose
+  they start again.
+- SIGTERM: the worker takes no more jobs and waits for the running ones `JOBS_SHUTDOWN_GRACE` seconds (8); a job still
+  running is left unacknowledged, for another worker. The scheduler stops at once.
+- One scheduler only: a second one sends every scheduled job twice. Workers scale.
+{{#docker}}
+- Redis asks for no password unless `REDIS_PASSWORD` is set where compose reads it: in the shell's environment,
+{{#db}}
+  or in `.env` at the root through `make up`, like `DB_PASSWORD`.
+{{/db}}
+{{^db}}
+  or in a file passed with `docker compose --env-file .env -f docker/compose.yaml up`.
+{{/db}}
+{{/docker}}
+{{/jobs}}
 
 ## Development
 
@@ -115,14 +173,25 @@ Needs [uv](https://docs.astral.sh/uv/). Run the commands at the root; settings a
 {{/http}}
 {{/frontend}}
 {{#worker}}
+{{^jobs}}
 - `make dev-worker` — the worker; Ctrl+C or SIGTERM stops it.
+{{/jobs}}
+{{#jobs}}
+- `make dev-worker` and `make dev-scheduler` — the worker and the scheduler, on Redis at `127.0.0.1:6379` unless the
+  `REDIS_*` settings say otherwise; Ctrl+C or SIGTERM stops each. Run one scheduler only.
+{{/jobs}}
 {{/worker}}
 {{#bot}}
 - `make dev-bot` — the bot by long polling; it needs `BOT_TOKEN` (from @BotFather) in the environment and stops at
   once without it. In compose it comes from `.env`; without it the `bot` service stops and the rest run on.
 {{/bot}}
 {{#cli}}
+{{^jobs}}
 - `make cli ARGS=health` — the command line (`version`, `health`).
+{{/jobs}}
+{{#jobs}}
+- `make cli ARGS=health` — the command line (`version`, `health`, `jobs report --wait`, `jobs result <task id>`).
+{{/jobs}}
 {{/cli}}
 {{^entry}}
 - The project has no entry point yet: an HTTP API in `api/` or one in `runtime/` calls the contexts' application
@@ -134,9 +203,25 @@ Needs [uv](https://docs.astral.sh/uv/). Run the commands at the root; settings a
 {{#db}}
 - `make migrate` — the database's schema to the latest migration; `make migration MESSAGE="what changed"` drafts one
   from the tables' changes, to be read before committing. Both use the `DB_*` settings of the environment.
+{{^jobs}}
 - `make check-integration` — the migrations, the repositories and the health against PostgreSQL in a container
   (needs Docker); `make check` runs without a database.
+{{/jobs}}
+{{#jobs}}
+- `make check-integration` — the migrations, the repositories, the jobs and the health against PostgreSQL and Redis
+  in containers (needs Docker); `make check` runs without either.
+{{/jobs}}
 {{/db}}
+{{^db}}
+{{#jobs}}
+- `make check-integration` — the jobs through Redis Streams and the health against Redis in a container (needs
+  Docker); `make check` runs the jobs in the test's own process instead.
+{{/jobs}}
+{{/db}}
+{{#integration}}
+  It runs with `TESTCONTAINERS_RYUK_DISABLED=true`, so a test run killed midway leaves its container behind:
+  `docker ps -a --filter label=org.testcontainers.lang=python` lists it, `docker rm -f <id>` removes it.
+{{/integration}}
 {{^db}}
 {{#docker}}
 {{#frontend}}
@@ -145,14 +230,27 @@ Needs [uv](https://docs.astral.sh/uv/). Run the commands at the root; settings a
   `make bootstrap`: the images install from the lock files).
 {{/processes}}
 {{#processes}}
+{{^jobs}}
 - `docker compose -f docker/compose.yaml up --build` — the API, the UI and the project's other processes in
   containers, the UI on http://127.0.0.1:8080 (after `make bootstrap`: the images install from the lock files).
+{{/jobs}}
+{{#jobs}}
+- `docker compose -f docker/compose.yaml up --build` — the API, the UI, Redis, the scheduler and the project's other
+  processes in containers, the UI on http://127.0.0.1:8080 (after `make bootstrap`: the images install from the lock
+  files).
+{{/jobs}}
 {{/processes}}
 {{/frontend}}
 {{^frontend}}
 {{#services}}
+{{^jobs}}
 - `docker compose -f docker/compose.yaml up --build` — the project's processes in containers (after `make bootstrap`:
   the image installs from the lock file).
+{{/jobs}}
+{{#jobs}}
+- `docker compose -f docker/compose.yaml up --build` — Redis, the scheduler and the project's processes in containers
+  (after `make bootstrap`: the image installs from the lock file).
+{{/jobs}}
 {{/services}}
 {{^services}}
 {{#entry}}
@@ -168,9 +266,18 @@ Needs [uv](https://docs.astral.sh/uv/). Run the commands at the root; settings a
 {{/db}}
 {{#db}}
 {{#docker}}
+{{^jobs}}
 - `make up` — the stack in containers: PostgreSQL, the migrations once, then the project's processes (after
   `make bootstrap`: the images install from the lock files). Put `DB_PASSWORD` in `.env` at the root first: compose
-  reads it from there only through `make up`. `make down` stops the stack and keeps the database's volume.
+  reads it from there only through `make up`. `make up` fails when the migrations do. `make down` stops the stack and
+  keeps the database's volume.
+{{/jobs}}
+{{#jobs}}
+- `make up` — the stack in containers: PostgreSQL, Redis, the migrations once, then the project's processes and the
+  scheduler (after `make bootstrap`: the images install from the lock files). Put `DB_PASSWORD` in `.env` at the root
+  first: compose reads it from there only through `make up`. `make up` fails when the migrations do. `make down` stops
+  the stack and keeps the volumes.
+{{/jobs}}
 {{#frontend}}
   The UI is on http://127.0.0.1:8080.
 {{/frontend}}

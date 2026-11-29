@@ -26,6 +26,9 @@ WEB ?= 1
 {{#worker}}
 .PHONY: dev-worker
 {{/worker}}
+{{#jobs}}
+.PHONY: dev-scheduler check-integration
+{{/jobs}}
 {{#bot}}
 .PHONY: dev-bot
 {{/bot}}
@@ -33,7 +36,12 @@ WEB ?= 1
 .PHONY: cli
 {{/cli}}
 {{#db}}
+{{^jobs}}
 .PHONY: migrate migration check-integration
+{{/jobs}}
+{{#jobs}}
+.PHONY: migrate migration
+{{/jobs}}
 {{/db}}
 {{#docker}}
 {{#db}}
@@ -86,6 +94,12 @@ dev-frontend:
 dev-worker:
 	cd $(BACKEND) && uv run python -m runtime.worker
 {{/worker}}
+{{#jobs}}
+
+# One scheduler only: a second one sends every scheduled job twice (docs/adr/0007).
+dev-scheduler:
+	cd $(BACKEND) && uv run python -m runtime.scheduler
+{{/jobs}}
 {{#bot}}
 
 dev-bot:
@@ -106,19 +120,33 @@ migrate:
 
 migration:
 	cd $(BACKEND) && uv run alembic revision --autogenerate -m "$(MESSAGE)"
+{{/db}}
+{{#integration}}
 
+{{#db}}
+{{^jobs}}
 # Against PostgreSQL in a container (testcontainers): needs Docker; make check runs without it.
+{{/jobs}}
+{{#jobs}}
+# Against PostgreSQL and Redis in containers (testcontainers): needs Docker; make check runs without it.
+{{/jobs}}
+{{/db}}
+{{^db}}
+# Against Redis in a container (testcontainers): needs Docker; make check runs without it.
+{{/db}}
 check-integration:
 	$(MAKE) -C $(BACKEND) check-integration
-{{/db}}
+{{/integration}}
 {{#docker}}
 {{#db}}
 
 # compose substitutes ${…} from the root's .env only when it is passed: these pass it, when it is there.
 COMPOSE = docker compose $(if $(wildcard .env),--env-file .env) -f docker/compose.yaml
 
+# A failed migration fails make up, even when nothing waits for it: compose wait gives its exit code.
 up:
 	$(COMPOSE) up --build -d
+	$(COMPOSE) wait migrate
 
 # Stopping needs no password, but compose substitutes the whole file: a placeholder lets it read it.
 down:

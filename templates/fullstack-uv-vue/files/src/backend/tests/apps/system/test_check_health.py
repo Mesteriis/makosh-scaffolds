@@ -1,4 +1,9 @@
+{{#db}}
 """The health with the database: ok while it answers, degraded while it does not; the version either way."""
+{{/db}}
+{{^db}}
+"""The health with the jobs' broker: ok while it answers, degraded while it does not; the version either way."""
+{{/db}}
 
 import asyncio
 

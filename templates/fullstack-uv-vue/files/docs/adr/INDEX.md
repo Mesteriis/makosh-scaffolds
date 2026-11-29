@@ -19,3 +19,6 @@
 {{#db}}
 | [0006](0006-data-postgresql-sqlalchemy-alembic.md) | Data: PostgreSQL, SQLAlchemy and Alembic | `core/db/`, the unit of work, migrations in `src/backend/migrations/`; only infrastructure imports SQLAlchemy |
 {{/db}}
+{{#jobs}}
+| [0007](0007-background-jobs-taskiq-redis.md) | Background jobs: taskiq on Redis Streams | `core/jobs/`, `runtime/worker.py`, `runtime/scheduler.py`, `runtime/jobs.py`; delivery at least once, one scheduler |
+{{/jobs}}

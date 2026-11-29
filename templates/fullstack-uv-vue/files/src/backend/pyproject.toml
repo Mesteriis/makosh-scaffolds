@@ -25,6 +25,11 @@ dependencies = [
     "asyncpg==0.32.0",
     "sqlalchemy[asyncio]==2.1.9",
 {{/db}}
+{{#jobs}}
+    "redis==8.2.0",
+    "taskiq==0.13.0",
+    "taskiq-redis==1.2.4",
+{{/jobs}}
 ]
 
 [dependency-groups]
@@ -42,7 +47,17 @@ dev = [
 {{/bot}}
     "ruff==0.17.6",
 {{#db}}
+{{^jobs}}
     "testcontainers[postgres]==4.15.0",
+{{/jobs}}
+{{#jobs}}
+    "testcontainers[postgres,redis]==4.15.0",
+{{/jobs}}
+{{/db}}
+{{^db}}
+{{#jobs}}
+    "testcontainers[redis]==4.15.0",
+{{/jobs}}
 {{/db}}
 ]
 
@@ -68,7 +83,13 @@ files = ["apps", "core", "runtime", "tests"]
 {{/http}}
 
 [tool.pytest]
+{{^integration}}
 addopts = ["-ra", "--strict-markers"]
+{{/integration}}
+{{#integration}}
+# The integration tests need Docker: make check-integration runs them (-m integration, the later -m wins).
+addopts = ["-ra", "--strict-markers", "-m", "not integration"]
+{{/integration}}
 pythonpath = ["."]
 testpaths = ["tests"]
 {{#bot}}
@@ -76,5 +97,15 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 {{/bot}}
 {{#db}}
+{{^jobs}}
 markers = ["integration: against PostgreSQL in a container; make check-integration, needs Docker"]
+{{/jobs}}
+{{#jobs}}
+markers = ["integration: against PostgreSQL and Redis in containers; make check-integration, needs Docker"]
+{{/jobs}}
+{{/db}}
+{{^db}}
+{{#jobs}}
+markers = ["integration: against Redis in a container; make check-integration, needs Docker"]
+{{/jobs}}
 {{/db}}

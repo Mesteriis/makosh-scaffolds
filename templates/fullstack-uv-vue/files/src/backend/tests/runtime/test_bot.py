@@ -1,9 +1,18 @@
 """The bot against aiogram's testing toolkit: a fake Telegram in memory, no network (aiogram[test], pytest-asyncio)."""
 
+{{#jobs}}
+import re
+
+{{/jobs}}
 import pytest
 from aiogram import Dispatcher
 from aiogram.test import ChatState, UserActor
 
+{{#jobs}}
+import runtime.jobs  # noqa: F401  registers report_health with the process's broker
+from apps.system.contracts.report import JobsUnavailableError
+from apps.system.infrastructure.jobs import BrokerJobQueue
+{{/jobs}}
 from runtime.bot.__main__ import main
 from runtime.bot.router import GREETING, create_router
 from runtime.bot.settings import BotSettings
@@ -52,6 +61,32 @@ async def test_a_note_needs_its_text(bot_user: UserActor, bot_chat: ChatState) -
     await bot_user.send("/note")
     assert bot_chat.messages[-1].text == "Send the note's text after /note, up to 500 characters."
 {{/db}}
+{{#jobs}}
+
+
+async def test_report_queues_the_health_report(bot_user: UserActor, bot_chat: ChatState) -> None:
+    await bot_user.send("/report")
+    assert re.fullmatch(r"Queued, task [0-9a-f]{32}\.", bot_chat.messages[-1].text or "")
+
+
+async def test_report_without_the_broker_says_why(
+    bot_user: UserActor, bot_chat: ChatState, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("REDIS_PORT", "abc")
+    await bot_user.send("/report")
+    assert bot_chat.messages[-1].text == "Jobs unavailable: REDIS_PORT must be a whole number from 1 to 65535"
+
+
+async def test_report_when_redis_does_not_take_the_job_says_why(
+    bot_user: UserActor, bot_chat: ChatState, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def unreachable(_: object) -> str:
+        raise JobsUnavailableError("redis unreachable at 127.0.0.1:6379 (TimeoutError)")
+
+    monkeypatch.setattr(BrokerJobQueue, "report", unreachable)
+    await bot_user.send("/report")
+    assert bot_chat.messages[-1].text == "Jobs unavailable: redis unreachable at 127.0.0.1:6379 (TimeoutError)"
+{{/jobs}}
 
 
 def test_the_bot_needs_its_token(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -7,6 +7,9 @@ create_router()."""
 """The bot's handlers: /start greets, /health answers with the system context's health. A router joins one dispatcher
 only, so each dispatcher gets a new one from create_router()."""
 {{/db}}
+{{#jobs}}
+# /report queues the health report for the worker and answers with its task's id, or with why it could not.
+{{/jobs}}
 
 from aiogram import Router
 {{#db}}
@@ -24,20 +27,43 @@ from pydantic import ValidationError
 from apps.notes.application.services import add_note, latest_notes
 from apps.notes.contracts.note import NewNote, NotesUnavailableError
 from apps.notes.infrastructure.repository import SqlNotesUnitOfWork
+{{^jobs}}
 from apps.system.application.services import check_health
 from apps.system.infrastructure.database import SqlDatabaseProbe
+{{/jobs}}
 {{/db}}
 {{^db}}
+{{^jobs}}
 from apps.system.application.services import read_health
+{{/jobs}}
 {{/db}}
+{{#jobs}}
+from apps.system.application.services import check_health, queue_report
+from apps.system.contracts.report import JobsUnavailableError
+from apps.system.infrastructure.jobs import BrokerJobQueue
+from apps.system.infrastructure.probes import dependencies
+{{/jobs}}
 from apps.system.infrastructure.version import SettingsVersion
 from core.settings import Settings
 
 {{#db}}
+{{^jobs}}
 GREETING = "Hello! Send /health to see how the service is, /note <text> to add a note and /notes to see them."
+{{/jobs}}
+{{#jobs}}
+GREETING = (
+    "Hello! Send /health to see how the service is, /note <text> to add a note, /notes to see them and /report to have"
+    " the worker report the health."
+)
+{{/jobs}}
 {{/db}}
 {{^db}}
+{{^jobs}}
 GREETING = "Hello! Send /health to see how the service is."
+{{/jobs}}
+{{#jobs}}
+GREETING = "Hello! Send /health to see how the service is and /report to have the worker report it."
+{{/jobs}}
 {{/db}}
 
 
@@ -50,13 +76,29 @@ def create_router() -> Router:
 
     @router.message(Command("health"))
     async def health(message: Message) -> None:
+{{^jobs}}
 {{#db}}
         answer = await check_health(SettingsVersion(Settings.from_env()), SqlDatabaseProbe())
 {{/db}}
 {{^db}}
         answer = read_health(SettingsVersion(Settings.from_env()))
 {{/db}}
+{{/jobs}}
+{{#jobs}}
+        answer = await check_health(SettingsVersion(Settings.from_env()), *dependencies())
+{{/jobs}}
         await message.answer(f"{answer.status}, version {answer.version}")
+{{#jobs}}
+
+    @router.message(Command("report"))
+    async def report(message: Message) -> None:
+        try:
+            queued = await queue_report(BrokerJobQueue())
+        except JobsUnavailableError as error:
+            await message.answer(f"Jobs unavailable: {error}")
+        else:
+            await message.answer(f"Queued, task {queued.task_id}.")
+{{/jobs}}
 {{#db}}
 
     @router.message(Command("note"))

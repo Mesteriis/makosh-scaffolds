@@ -12,7 +12,7 @@ the New project form; each project made from one is checked by `make check` from
 | `go-service-with-web` | A Go service in `src/service/` with an optional React UI in `src/frontend/` |
 | `bb-plugin` | A BB plugin in TypeScript with core, adapters and ui layers |
 | `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint |
-| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/`; PostgreSQL with SQLAlchemy and Alembic migrations as an option (`db`) |
+| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/`; PostgreSQL with SQLAlchemy and Alembic migrations (`db`) and background jobs on taskiq and Redis (`jobs`) as options |
 | `ha-integration-hacs` | A Home Assistant custom integration in `custom_components/<domain>/` as HACS expects it, tested with pytest-homeassistant; the manifest, `hacs.json` and translations checked |
 | `ha-lovelace-card` | A Home Assistant dashboard card on lit in `src/card/`, built by esbuild into `dist/` for HACS, with a check that `dist/` is the build of the sources |
 | `android-compose-app` | An Android app on Gradle with the wrapper: Jetpack Compose in `app/`, the logic in plain Kotlin in `domain/`, versions in a catalog; lint, unit tests and a debug build without an emulator |
@@ -81,7 +81,10 @@ the templates.
 `computed` flags (`services`, `entry`, `stack`, `image`) decide which Docker files a project gets, and `checks` render
 the combinations the variants one change at a time miss. `db` (off) adds PostgreSQL: `core/db/` with a unit of work,
 the example context `notes`, Alembic migrations in `src/backend/`, `make check-integration` against PostgreSQL in a
-container, and `postgres` and a one-off `migrate` service in compose.
+container, and `postgres` and a one-off `migrate` service in compose. `jobs` (off, `requires` `worker`) adds taskiq
+on Redis Streams: `core/jobs/`, the worker running the jobs, a scheduler, the example job `report_health` that the
+API, the bot and the command line queue, `make check-integration` against Redis in a container, and `redis` and
+`scheduler` services in compose.
 
 Binary files (icons) are copied as they are; a binary file may not be executable or sit in `scripts/`.
 

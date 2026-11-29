@@ -56,11 +56,22 @@ def broken(module: str, target: str) -> str | None:
     source, aim = module.split("."), target.split(".")
 {{#db}}
     # The database's libraries belong to core.db, the contexts' infrastructure and migrations/ (docs/adr/0006).
+{{/db}}
+{{#probed}}
     infrastructure = source[0] == "apps" and source[2:3] == ["infrastructure"]
+{{/probed}}
+{{#db}}
     if aim[0] in {"sqlalchemy", "alembic", "asyncpg"} and source[:2] != ["core", "db"] and not infrastructure:
         where = source[2] if source[0] == "apps" and len(source) > 2 else source[0]
         return f"{where} may not import {aim[0]} (only core.db, infrastructure and migrations)"
 {{/db}}
+{{#jobs}}
+    # The jobs' libraries belong to core.jobs, the contexts' infrastructure and runtime, which runs them (docs/adr/0007).
+    jobs = source[:2] == ["core", "jobs"] or source[0] == "runtime"
+    if aim[0] in {"taskiq", "taskiq_redis", "redis"} and not jobs and not infrastructure:
+        where = source[2] if source[0] == "apps" and len(source) > 2 else source[0]
+        return f"{where} may not import {aim[0]} (only core.jobs, infrastructure and runtime)"
+{{/jobs}}
     if aim[0] not in TOP or (aim[0] == source[0] and source[0] != "apps"):
         return None
     if aim[0] != source[0] and aim[0] not in TOP[source[0]] | BOOTSTRAP.get(module, set()):
@@ -159,3 +170,27 @@ def test_the_database_libraries_stay_in_core_db_and_infrastructure() -> None:
     assert broken("apps.notes.infrastructure.repository", "sqlalchemy") is None
     assert broken("core.db.session", "sqlalchemy.ext.asyncio") is None
 {{/db}}
+{{#jobs}}
+
+
+def test_the_jobs_libraries_stay_in_core_jobs_infrastructure_and_runtime() -> None:
+    assert (
+        broken("apps.system.domain.ports", "taskiq")
+        == "domain may not import taskiq (only core.jobs, infrastructure and runtime)"
+    )
+{{#http}}
+    assert (
+        broken("api.router", "taskiq_redis")
+        == "api may not import taskiq_redis (only core.jobs, infrastructure and runtime)"
+    )
+{{/http}}
+    assert broken("apps.system.application.services", "redis.asyncio") == (
+        "application may not import redis (only core.jobs, infrastructure and runtime)"
+    )
+    assert (
+        broken("core.settings", "taskiq") == "core may not import taskiq (only core.jobs, infrastructure and runtime)"
+    )
+    assert broken("apps.system.infrastructure.jobs", "taskiq.kicker") is None
+    assert broken("core.jobs.broker", "taskiq_redis") is None
+    assert broken("runtime.worker", "taskiq.receiver") is None
+{{/jobs}}

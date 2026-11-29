@@ -37,6 +37,9 @@ src/backend/
 {{#db}}
   core/db/    the database: its settings, engine and sessions, unit of work, base of the tables (0006)
 {{/db}}
+{{#jobs}}
+  core/jobs/  the background jobs: their settings, Redis and the broker, one per process (0007)
+{{/jobs}}
 {{^runtimeEntry}}
   runtime/    workers, consumers, schedulers, once there are some
 {{/runtimeEntry}}

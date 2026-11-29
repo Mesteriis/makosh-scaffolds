@@ -1,3 +1,4 @@
+{{^jobs}}
 import asyncio
 import logging
 import os
@@ -58,3 +59,80 @@ def test_sigterm_stops_the_serving_worker(monkeypatch: pytest.MonkeyPatch) -> No
         await asyncio.wait_for(serve(), timeout=5)
 
     asyncio.run(scenario())
+{{/jobs}}
+{{#jobs}}
+"""The worker as a process: it refuses the tests' broker outside them, and a stop while it waits for Redis ends it with
+0. Running the jobs against Redis is make check-integration's (tests/integration/test_redis.py)."""
+
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from redis.exceptions import ConnectionError as RedisConnectionError
+
+from runtime.worker import lost_redis
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def closed_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def environment(**values: str) -> dict[str, str]:
+    env = {name: value for name, value in os.environ.items() if name != "JOBS_BROKER"}
+    env.update(values)
+    return env
+
+
+def test_the_memory_broker_is_refused_outside_the_tests() -> None:
+    done = subprocess.run(
+        [sys.executable, "-m", "runtime.worker"],
+        check=False,
+        cwd=ROOT,
+        env=environment(JOBS_BROKER="memory"),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert done.returncode == 1
+    assert done.stderr.strip().endswith(
+        "JOBS_BROKER=memory is for the tests only: unset it to queue jobs in Redis at 127.0.0.1:6379"
+    )
+
+
+def test_a_lost_connection_is_found_inside_the_task_groups_exception_group() -> None:
+    lost = RedisConnectionError("Connection closed by server.")
+    assert lost_redis(lost) is lost
+    assert lost_redis(ExceptionGroup("unhandled errors in a TaskGroup", [lost])) is lost
+    assert lost_redis(ExceptionGroup("outer", [ExceptionGroup("inner", [lost])])) is lost
+    assert lost_redis(ExceptionGroup("mixed", [lost, KeyError("x")])) is None
+    assert lost_redis(KeyError("x")) is None
+
+
+def test_sigterm_while_waiting_for_redis_stops_it_with_0() -> None:
+    worker = subprocess.Popen(
+        [sys.executable, "-m", "runtime.worker"],
+        cwd=ROOT,
+        env=environment(REDIS_PORT=str(closed_port())),
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert worker.stderr is not None
+        assert "waiting for redis unreachable at" in worker.stderr.readline()
+        stopped = time.monotonic()
+        worker.send_signal(signal.SIGTERM)
+        assert worker.wait(timeout=5) == 0
+        assert time.monotonic() - stopped < 3
+        assert "stopped while waiting for redis" in worker.stderr.read()
+    finally:
+        worker.kill()
+        worker.wait()
+{{/jobs}}
