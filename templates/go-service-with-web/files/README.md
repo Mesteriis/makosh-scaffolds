@@ -29,4 +29,7 @@ Needs Go 1.27 (the toolchain line in go.mod fetches it). Run the commands at the
 {{/web}}
 {{#docker}}
 - `docker compose -f docker/compose.yaml up --build` — runs it in a container.
+- Compose names the project `{{composeName}}` (`name:` in `docker/compose.yaml`: the project's name as Compose takes
+  one), so two projects side by side keep their own containers, volumes and networks. Names that differ only in case
+  or punctuation, such as `My.App` and `my-app`, give one Compose project.
 {{/docker}}

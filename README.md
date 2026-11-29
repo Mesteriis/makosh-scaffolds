@@ -38,7 +38,11 @@ modules/<id>/files/…      its files, laid out as in the project
 
 - `params` — the values the form asks for: `text` (with a `pattern`), `line`, `choice` (with `choices`) or `flag`;
   each with a `label` in English and Russian. `name`, `description`, `author`, `license`, `year`, `contributing` and
-  `codeOfConduct` are asked for every template and are not listed.
+  `codeOfConduct` are asked for every template and are not listed. Two more are derived, not asked for: `holder` (the
+  author, else the project's contributors) and `composeName` (the name as a Compose project name, `My.App` →
+  `my-app`; Makosh Git 0.18.0 or newer). The templates with a `docker/compose.yaml` write it as its first line,
+  `name: {{composeName|json}}`, quoted so that a name like `2024` stays a string: without it every such project
+  would be the Compose project `docker`.
 - `when` — glob → condition: a file is written only when the condition holds (`docker`, `!docker`,
   `variant=fastapi`, `variant!=fastapi`); a file several globs match needs all their conditions (`docker/**` and
   `docker/compose.yaml`).

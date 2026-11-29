@@ -37,6 +37,9 @@ Celery reads its `CELERY_` settings from Django's; `src/web/core/tasks.py` has a
 {{#docker}}
 - `docker compose -f docker/compose.yaml up --build` — the site under gunicorn in a container (after
   `make bootstrap`: the image installs from the lock file).
+- Compose names the project `{{composeName}}` (`name:` in `docker/compose.yaml`: the project's name as Compose takes
+  one), so two projects side by side keep their own containers, volumes and networks. Names that differ only in case
+  or punctuation, such as `My.App` and `my-app`, give one Compose project.
 {{/docker}}
 {{#celery}}
 {{#docker}}

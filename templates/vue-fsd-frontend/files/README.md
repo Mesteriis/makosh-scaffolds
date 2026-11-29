@@ -33,4 +33,7 @@ Needs Node.js 22.12 or newer (the template is checked with 24). Run the commands
 - `make dev` — the development server on http://127.0.0.1:5173; settings are listed in `.env.example`.
 {{#docker}}
 - `docker compose -f docker/compose.yaml up --build` — the built app on http://127.0.0.1:8080.
+- Compose names the project `{{composeName}}` (`name:` in `docker/compose.yaml`: the project's name as Compose takes
+  one), so two projects side by side keep their own containers, volumes and networks. Names that differ only in case
+  or punctuation, such as `My.App` and `my-app`, give one Compose project.
 {{/docker}}
