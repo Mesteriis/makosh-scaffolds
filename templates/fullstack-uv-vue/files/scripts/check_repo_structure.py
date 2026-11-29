@@ -37,6 +37,11 @@ SPECIFIER = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+
 BACKEND_FILES = BACKEND_FILES - {"main.py"}
 BACKEND_PACKAGES = BACKEND_PACKAGES - {"api"}
 {{/http}}
+{{#db}}
+# The database's migrations and Alembic's configuration live with the backend (docs/adr/0006).
+BACKEND_FILES = BACKEND_FILES | {"alembic.ini"}
+BACKEND_PACKAGES = BACKEND_PACKAGES | {"migrations"}
+{{/db}}
 
 
 def backend(parts: tuple[str, ...]) -> str | None:
@@ -44,10 +49,20 @@ def backend(parts: tuple[str, ...]) -> str | None:
         return None if parts[0] in BACKEND_FILES else "src/backend/ holds " + ", ".join(sorted(BACKEND_FILES | BACKEND_PACKAGES))
     if parts[0] not in BACKEND_PACKAGES:
 {{#http}}
+{{^db}}
         return "the backend's root is api/, apps/, core/, runtime/ and tests/"
+{{/db}}
+{{#db}}
+        return "the backend's root is api/, apps/, core/, migrations/, runtime/ and tests/"
+{{/db}}
 {{/http}}
 {{^http}}
+{{^db}}
         return "the backend's root is apps/, core/, runtime/ and tests/; api/ comes with an HTTP API"
+{{/db}}
+{{#db}}
+        return "the backend's root is apps/, core/, migrations/, runtime/ and tests/; api/ comes with an HTTP API"
+{{/db}}
 {{/http}}
     if parts[0] == "apps" and len(parts) == 2 and parts[1] != "__init__.py":
         return "apps/ holds bounded contexts, each a folder; no module of its own"

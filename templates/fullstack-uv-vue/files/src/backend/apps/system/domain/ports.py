@@ -5,3 +5,9 @@ from typing import Protocol
 
 class VersionSource(Protocol):
     def version(self) -> str: ...
+{{#db}}
+
+
+class DatabaseProbe(Protocol):
+    async def reachable(self) -> bool: ...
+{{/db}}

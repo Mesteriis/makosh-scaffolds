@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
-{{#services}}
+{{#stack}}
 # Built from the repository root (docker compose -f docker/compose.yaml); the image holds src/backend/ only.
-{{/services}}
-{{^services}}
+{{/stack}}
+{{^stack}}
 # Built from the repository root (docker build -f docker/backend.Dockerfile .); the image holds src/backend/ only.
-{{/services}}
+{{/stack}}
 # Pin the base images by digest before a release: docker buildx imagetools inspect <image>.
 FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
 
@@ -34,5 +34,10 @@ EXPOSE 8000
 CMD ["python", "main.py"]
 {{/http}}
 {{^http}}
+{{#stack}}
 # No HTTP API, so no command of its own: compose.yaml names each process's, or docker run <image> python -m runtime.cli.
+{{/stack}}
+{{^stack}}
+# No HTTP API, so no command of its own: docker run <image> python -m runtime.cli.
+{{/stack}}
 {{/http}}

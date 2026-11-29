@@ -6,11 +6,21 @@ from core.app import create_app
 from core.settings import Settings
 
 
+{{#db}}
+def test_health_answers_degraded_with_the_version_without_the_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_VERSION", "1.2.3")
+    monkeypatch.delenv("DB_PASSWORD", raising=False)
+    response = TestClient(create_app()).get("/api/v1/system/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "degraded", "version": "1.2.3"}
+{{/db}}
+{{^db}}
 def test_health_answers_ok_with_the_version(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_VERSION", "1.2.3")
     response = TestClient(create_app()).get("/api/v1/system/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": "1.2.3"}
+{{/db}}
 
 
 def test_the_use_case_takes_the_version_from_its_port() -> None:

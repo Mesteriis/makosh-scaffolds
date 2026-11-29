@@ -12,7 +12,7 @@ the New project form; each project made from one is checked by `make check` from
 | `go-service-with-web` | A Go service in `src/service/` with an optional React UI in `src/frontend/` |
 | `bb-plugin` | A BB plugin in TypeScript with core, adapters and ui layers |
 | `vue-fsd-frontend` | A Vue 3 + Vite frontend in `src/frontend/` with the Feature-Sliced Design layers, their import direction checked by ESLint |
-| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/` |
+| `fullstack-uv-vue` | A Python backend on uv in `src/backend/` (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in `specs/` and a Vue frontend in `src/frontend/` (both on by default), a background worker, a Telegram bot on aiogram, a command line in `runtime/`; PostgreSQL with SQLAlchemy and Alembic migrations as an option (`db`) |
 | `ha-integration-hacs` | A Home Assistant custom integration in `custom_components/<domain>/` as HACS expects it, tested with pytest-homeassistant; the manifest, `hacs.json` and translations checked |
 | `ha-lovelace-card` | A Home Assistant dashboard card on lit in `src/card/`, built by esbuild into `dist/` for HACS, with a check that `dist/` is the build of the sources |
 | `android-compose-app` | An Android app on Gradle with the wrapper: Jetpack Compose in `app/`, the logic in plain Kotlin in `domain/`, versions in a catalog; lint, unit tests and a debug build without an emulator |
@@ -78,8 +78,10 @@ the templates.
 
 `fullstack-uv-vue` is a format 2 template with flags for its entry points: `http` and `frontend` (which `requires`
 `http`) on, `worker`, `bot` and `cli` off — its defaults render the project it rendered before them, byte for byte.
-`computed` flags (`services`, `entry`) decide which Docker files a project gets, and six `checks` render the
-combinations the variants one change at a time miss.
+`computed` flags (`services`, `entry`, `stack`, `image`) decide which Docker files a project gets, and `checks` render
+the combinations the variants one change at a time miss. `db` (off) adds PostgreSQL: `core/db/` with a unit of work,
+the example context `notes`, Alembic migrations in `src/backend/`, `make check-integration` against PostgreSQL in a
+container, and `postgres` and a one-off `migrate` service in compose.
 
 Binary files (icons) are copied as they are; a binary file may not be executable or sit in `scripts/`.
 
@@ -94,8 +96,11 @@ node scripts/scaffold.ts render <this repository> <id> --out <new folder> [--set
 ```
 
 A template that does not load is listed as refused with the reason. `scripts/check-templates.sh` renders every variant
-of every template and runs `make check` in each; a refused template fails it. CI runs it once per template, in
-parallel, for the templates the CLI lists (the macOS one on a macOS runner).
+of every template and runs `make check` in each; a refused template fails it, and a failed variant's log ends up in
+the output (its last 60 lines). `TEMPLATES` and `SKIP` choose templates, `VARIANTS=1-12` or `VARIANTS=13-` a range of
+each one's variants, and `INTEGRATION=1` runs `make check-integration` too where a project has it (Docker). CI runs it
+once per template, in parallel, for the templates the CLI lists (the macOS one on a macOS runner), with
+`INTEGRATION=1`.
 
 ## Licence
 

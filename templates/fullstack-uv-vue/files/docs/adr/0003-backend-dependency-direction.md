@@ -25,6 +25,9 @@ framework, one context reaches into another's internals.
   `domain`, `contracts`; `infrastructure` → `domain`, `contracts`; `domain` → `contracts`; `contracts` imports
   nothing of the context.
 - A context imports another only through its `contracts`.
+{{#db}}
+- SQLAlchemy and Alembic are imported only by `core.db`, a context's `infrastructure` and `migrations/` (0006).
+{{/db}}
 - `tests/architecture/test_import_boundaries.py` reads the imports of every module and fails on one that breaks this;
   it is part of `make check`.
 

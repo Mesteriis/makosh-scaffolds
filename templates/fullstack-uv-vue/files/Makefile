@@ -32,6 +32,14 @@ WEB ?= 1
 {{#cli}}
 .PHONY: cli
 {{/cli}}
+{{#db}}
+.PHONY: migrate migration check-integration
+{{/db}}
+{{#docker}}
+{{#db}}
+.PHONY: up down
+{{/db}}
+{{/docker}}
 
 bootstrap:
 	$(MAKE) -C $(BACKEND) bootstrap
@@ -89,3 +97,31 @@ dev-bot:
 cli:
 	cd $(BACKEND) && uv run python -m runtime.cli $(ARGS)
 {{/cli}}
+{{#db}}
+
+# The schema to the latest migration, and a new migration from the tables' changes (MESSAGE="what changed"; read it
+# before committing). Both use the DB_* settings of the environment.
+migrate:
+	cd $(BACKEND) && uv run alembic upgrade head
+
+migration:
+	cd $(BACKEND) && uv run alembic revision --autogenerate -m "$(MESSAGE)"
+
+# Against PostgreSQL in a container (testcontainers): needs Docker; make check runs without it.
+check-integration:
+	$(MAKE) -C $(BACKEND) check-integration
+{{/db}}
+{{#docker}}
+{{#db}}
+
+# compose substitutes ${…} from the root's .env only when it is passed: these pass it, when it is there.
+COMPOSE = docker compose $(if $(wildcard .env),--env-file .env) -f docker/compose.yaml
+
+up:
+	$(COMPOSE) up --build -d
+
+# Stopping needs no password, but compose substitutes the whole file: a placeholder lets it read it.
+down:
+	DB_PASSWORD="$${DB_PASSWORD:-not-needed-to-stop}" $(COMPOSE) down
+{{/db}}
+{{/docker}}

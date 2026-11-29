@@ -20,6 +20,11 @@ dependencies = [
 {{#bot}}
     "aiogram==3.34.0",
 {{/bot}}
+{{#db}}
+    "alembic==1.20.1",
+    "asyncpg==0.32.0",
+    "sqlalchemy[asyncio]==2.1.9",
+{{/db}}
 ]
 
 [dependency-groups]
@@ -36,6 +41,9 @@ dev = [
     "pytest-asyncio==1.5.0",
 {{/bot}}
     "ruff==0.17.6",
+{{#db}}
+    "testcontainers[postgres]==4.15.0",
+{{/db}}
 ]
 
 [tool.uv]
@@ -67,3 +75,6 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 {{/bot}}
+{{#db}}
+markers = ["integration: against PostgreSQL in a container; make check-integration, needs Docker"]
+{{/db}}

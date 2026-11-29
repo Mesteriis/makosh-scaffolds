@@ -36,6 +36,11 @@
     - `cli.py` — the command line: `version` and `health`;
 {{/cli}}
 {{/runtimeEntry}}
+{{#db}}
+  - `core/db/` — the database ([0006](docs/adr/0006-data-postgresql-sqlalchemy-alembic.md)): its settings, engine and
+    unit of work; `apps/notes/` — the example context with data; `migrations/` and `alembic.ini` — the schema's
+    Alembic migrations;
+{{/db}}
   - `tests/` — pytest, with the import direction of [0003](docs/adr/0003-backend-dependency-direction.md) checked.
 {{#frontend}}
 - `src/frontend/` — the web UI: Vue 3, Vite and TypeScript with the Feature-Sliced Design layers right in it
@@ -69,7 +74,19 @@
 {{/services}}
 {{^services}}
 {{#entry}}
+{{^db}}
 - `docker/` — the backend's image, for the command line through `docker run`.
+{{/db}}
+{{#db}}
+- `docker/` — the backend's image and `compose.yaml` with PostgreSQL and the migrations; with the stack up
+  (`make up`), the command line runs on its network: `docker compose -f docker/compose.yaml run --rm migrate python
+  -m runtime.cli health`.
+{{/db}}
+{{/entry}}
+{{^entry}}
+{{#db}}
+- `docker/` — `compose.yaml` with PostgreSQL and the migrations, and the backend's image they run on.
+{{/db}}
 {{/entry}}
 {{/services}}
 {{/frontend}}
@@ -114,6 +131,13 @@ Needs [uv](https://docs.astral.sh/uv/). Run the commands at the root; settings a
 {{#http}}
 - `make openapi` — writes the OpenAPI document to `specs/openapi/` after the API changed.
 {{/http}}
+{{#db}}
+- `make migrate` — the database's schema to the latest migration; `make migration MESSAGE="what changed"` drafts one
+  from the tables' changes, to be read before committing. Both use the `DB_*` settings of the environment.
+- `make check-integration` — the migrations, the repositories and the health against PostgreSQL in a container
+  (needs Docker); `make check` runs without a database.
+{{/db}}
+{{^db}}
 {{#docker}}
 {{#frontend}}
 {{^processes}}
@@ -141,3 +165,14 @@ Needs [uv](https://docs.astral.sh/uv/). Run the commands at the root; settings a
 {{/services}}
 {{/frontend}}
 {{/docker}}
+{{/db}}
+{{#db}}
+{{#docker}}
+- `make up` — the stack in containers: PostgreSQL, the migrations once, then the project's processes (after
+  `make bootstrap`: the images install from the lock files). Put `DB_PASSWORD` in `.env` at the root first: compose
+  reads it from there only through `make up`. `make down` stops the stack and keeps the database's volume.
+{{#frontend}}
+  The UI is on http://127.0.0.1:8080.
+{{/frontend}}
+{{/docker}}
+{{/db}}

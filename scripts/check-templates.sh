@@ -2,7 +2,11 @@
 # Renders every variant of every template with Makosh Git's scaffold CLI and runs `make check` in each project.
 # usage: scripts/check-templates.sh <Makosh Git plugin folder> <work folder>
 # TEMPLATES="<id> …" checks only those templates, SKIP="<id> …" leaves those out (a template that builds on macOS only).
-# Exits with 1 when a template is refused or a variant fails; each variant's log stays in the work folder.
+# VARIANTS="<from>-<to>" (or "<from>-") checks only those of each template's variants, numbered as listed (sorted), so a
+# long template can be checked in two jobs; a range that selects no variant of a template is a failure.
+# INTEGRATION=1 also runs `make check-integration` where a project has it (it needs Docker).
+# Exits with 1 when a template is refused or a variant fails; each variant's log stays in the work folder, and the last
+# 60 lines of a failed variant's log are printed under its name, so a failure reads from the job's output.
 set -eu
 plugin=$1
 work=$2
@@ -10,6 +14,18 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 cli="node --disable-warning=ExperimentalWarning $plugin/scripts/scaffold.ts"
 mkdir -p "$work"
 status=0
+from=1
+to=0
+if [ -n "${VARIANTS:-}" ]; then
+  from=${VARIANTS%%-*}
+  to=${VARIANTS#*-}
+  case "$VARIANTS:$from:$to" in
+    *-*:[0-9]*:*) case "$from$to" in *[!0-9]*) from="" ;; esac ;;
+    *) from="" ;;
+  esac
+  [ -n "$from" ] && [ "$from" -ge 1 ] || { echo "VARIANTS is <from>-<to> or <from>-, from 1: $VARIANTS"; exit 1; }
+  [ -n "$to" ] || to=0
+fi
 selected=0
 
 # Checks, without the plugin, that a project got the repository's own common files: each file of common/files that
@@ -45,23 +61,31 @@ for id in $(cut -f1 "$work/list.txt"); do
   selected=$((selected + 1))
   case " ${SKIP:-} " in *" $id "*) echo "skip   $id"; continue ;; esac
   n=0
+  checked=0
   $cli variants "$repo" "$id" | sort -u > "$work/$id.variants"
   while IFS= read -r values; do
     n=$((n + 1))
+    if [ "$n" -lt "$from" ] || { [ "$to" -gt 0 ] && [ "$n" -gt "$to" ]; }; then continue; fi
+    checked=$((checked + 1))
     out="$work/$id-$n"
     log="$work/$id-$n.log"
     if $cli render "$repo" "$id" --out "$out" --values "$values" --forge github > "$log" 2>&1 \
       && (cd "$out" && git init -q && git add -A \
         && { ! make -n bootstrap > /dev/null 2>&1 || make bootstrap; } \
         && { [ ! -f package.json ] || npm install --no-audit --no-fund; } \
-        && git add -A && make check) >> "$log" 2>&1 \
+        && git add -A && make check \
+        && { [ "${INTEGRATION:-}" != 1 ] || ! make -n check-integration > /dev/null 2>&1 || make check-integration; }) >> "$log" 2>&1 \
       && common_files_match "$id" "$out" >> "$log" 2>&1; then
       echo "ok     $id-$n $values"
     else
       echo "FAILED $id-$n $values (see $log)"
+      echo "--- $id-$n: the last 60 lines of its log"
+      tail -n 60 "$log"
+      echo "--- end of $id-$n"
       status=1
     fi
   done < "$work/$id.variants"
+  if [ -n "${VARIANTS:-}" ] && [ "$checked" -eq 0 ]; then echo "VARIANTS selects no variant of $id: $VARIANTS of $n"; status=1; fi
 done
 # A filter that names no template checks nothing: that is a failure, not a green run.
 if [ -n "${TEMPLATES:-}" ] && [ "$selected" -eq 0 ]; then echo "TEMPLATES names no template: $TEMPLATES"; status=1; fi

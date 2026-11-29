@@ -16,3 +16,6 @@
 | [0005](0005-http-contract.md) | The HTTP contract kept in specs/ | the OpenAPI document the backend is checked against |
 {{/frontend}}
 {{/http}}
+{{#db}}
+| [0006](0006-data-postgresql-sqlalchemy-alembic.md) | Data: PostgreSQL, SQLAlchemy and Alembic | `core/db/`, the unit of work, migrations in `src/backend/migrations/`; only infrastructure imports SQLAlchemy |
+{{/db}}

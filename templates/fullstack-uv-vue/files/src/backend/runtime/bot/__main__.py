@@ -6,6 +6,9 @@ import sys
 
 from aiogram import Bot, Dispatcher
 
+{{#db}}
+from core.db.session import dispose
+{{/db}}
 from runtime.bot.router import create_router
 from runtime.bot.settings import BotSettings
 
@@ -13,6 +16,10 @@ from runtime.bot.settings import BotSettings
 async def run(settings: BotSettings) -> None:
     dispatcher = Dispatcher()
     dispatcher.include_router(create_router())
+{{#db}}
+    # The engine is made on the first message that needs it and closed when polling stops.
+    dispatcher.shutdown.register(dispose)
+{{/db}}
     async with Bot(token=settings.token) as bot:
         await dispatcher.start_polling(bot)
 

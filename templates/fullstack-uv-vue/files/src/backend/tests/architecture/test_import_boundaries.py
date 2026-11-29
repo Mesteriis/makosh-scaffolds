@@ -54,6 +54,13 @@ def imports(path: Path, module: str) -> set[str]:
 def broken(module: str, target: str) -> str | None:
     """Why importing target from module breaks the direction, or None."""
     source, aim = module.split("."), target.split(".")
+{{#db}}
+    # The database's libraries belong to core.db, the contexts' infrastructure and migrations/ (docs/adr/0006).
+    infrastructure = source[0] == "apps" and source[2:3] == ["infrastructure"]
+    if aim[0] in {"sqlalchemy", "alembic", "asyncpg"} and source[:2] != ["core", "db"] and not infrastructure:
+        where = source[2] if source[0] == "apps" and len(source) > 2 else source[0]
+        return f"{where} may not import {aim[0]} (only core.db, infrastructure and migrations)"
+{{/db}}
     if aim[0] not in TOP or (aim[0] == source[0] and source[0] != "apps"):
         return None
     if aim[0] != source[0] and aim[0] not in TOP[source[0]] | BOOTSTRAP.get(module, set()):
@@ -128,3 +135,27 @@ def test_imports_are_read_as_absolute_names_whatever_their_form(tmp_path: Path) 
         "apps.system.domain.ports.VersionSource",
     }
     assert broken("apps.system.domain.bad", "apps.system.infrastructure") == "domain may not import infrastructure"
+{{#db}}
+
+
+def test_the_database_libraries_stay_in_core_db_and_infrastructure() -> None:
+    assert (
+        broken("apps.notes.domain.ports", "sqlalchemy.orm")
+        == "domain may not import sqlalchemy (only core.db, infrastructure and migrations)"
+    )
+    assert (
+        broken("api.router", "sqlalchemy")
+        == "api may not import sqlalchemy (only core.db, infrastructure and migrations)"
+    )
+    assert broken("runtime.cli", "sqlalchemy.orm") == (
+        "runtime may not import sqlalchemy (only core.db, infrastructure and migrations)"
+    )
+    assert broken("apps.notes.application.services", "alembic") == (
+        "application may not import alembic (only core.db, infrastructure and migrations)"
+    )
+    assert broken("runtime.bot.infrastructure", "asyncpg") == (
+        "runtime may not import asyncpg (only core.db, infrastructure and migrations)"
+    )
+    assert broken("apps.notes.infrastructure.repository", "sqlalchemy") is None
+    assert broken("core.db.session", "sqlalchemy.ext.asyncio") is None
+{{/db}}

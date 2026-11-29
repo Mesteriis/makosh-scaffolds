@@ -17,6 +17,15 @@ services:
 {{/frontend}}
     environment:
       API_HOST: 0.0.0.0
+{{#db}}
+      # The database in the stack, whatever the root file says for local runs; its user and password as compose
+      # substitutes them for postgres (make up: the root file, or the shell's environment).
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-app}
+      DB_NAME: ${DB_NAME:-app}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
+{{/db}}
 {{^frontend}}
     ports:
       - "127.0.0.1:8000:8000"
@@ -32,6 +41,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+{{#db}}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+{{/db}}
 {{/http}}
 {{#frontend}}
   frontend:
@@ -56,6 +70,19 @@ services:
     env_file:
       - path: ../.env
         required: false
+{{#db}}
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-app}
+      DB_NAME: ${DB_NAME:-app}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
+{{/db}}
+{{#db}}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+{{/db}}
 {{/worker}}
 {{#bot}}
   # BOT_TOKEN comes from ../.env; without it this service stops at once with the reason, and the others run on.
@@ -67,4 +94,57 @@ services:
     env_file:
       - path: ../.env
         required: false
+{{#db}}
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-app}
+      DB_NAME: ${DB_NAME:-app}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
+{{/db}}
+{{#db}}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+{{/db}}
 {{/bot}}
+{{#db}}
+  # PostgreSQL for the stack and for local runs on 127.0.0.1:${DB_PORT:-5432}. ${…} is read from the root file the
+  # Makefile passes (make up): DB_PASSWORD has no default.
+  postgres:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
+      POSTGRES_USER: ${DB_USER:-app}
+      POSTGRES_DB: ${DB_NAME:-app}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  # The migrations once, before anything that uses the database starts (docs/adr/0006).
+  migrate:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-app}
+      DB_NAME: ${DB_NAME:-app}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env at the project root and start with make up}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+{{/db}}

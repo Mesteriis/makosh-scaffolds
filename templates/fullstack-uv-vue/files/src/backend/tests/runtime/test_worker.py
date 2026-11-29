@@ -7,6 +7,14 @@ import pytest
 
 from core.settings import Settings
 from runtime.worker import interval_from_env, run, serve
+{{#db}}
+
+
+@pytest.fixture(autouse=True)
+def no_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """make check runs without a database: the ticks find none and say so."""
+    monkeypatch.delenv("DB_PASSWORD", raising=False)
+{{/db}}
 
 
 def test_the_worker_ticks_until_it_is_stopped(caplog: pytest.LogCaptureFixture) -> None:
@@ -18,7 +26,12 @@ def test_the_worker_ticks_until_it_is_stopped(caplog: pytest.LogCaptureFixture) 
     with caplog.at_level(logging.INFO, logger="worker"):
         ticks = asyncio.run(scenario())
     assert ticks >= 2
+{{#db}}
+    assert "health degraded, version 1.2.3, notes unavailable (DB_PASSWORD is not set" in caplog.text
+{{/db}}
+{{^db}}
     assert "health ok, version 1.2.3" in caplog.text
+{{/db}}
 
 
 def test_a_stop_ends_the_wait_for_the_next_tick() -> None:

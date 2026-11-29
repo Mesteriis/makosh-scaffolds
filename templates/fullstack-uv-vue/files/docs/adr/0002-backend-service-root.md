@@ -34,12 +34,18 @@ src/backend/
 {{^http}}
   core/       the minimal shared kernel: settings
 {{/http}}
+{{#db}}
+  core/db/    the database: its settings, engine and sessions, unit of work, base of the tables (0006)
+{{/db}}
 {{^runtimeEntry}}
   runtime/    workers, consumers, schedulers, once there are some
 {{/runtimeEntry}}
 {{#runtimeEntry}}
   runtime/    the entry points besides the HTTP API: workers, consumers such as a bot, the command line
 {{/runtimeEntry}}
+{{#db}}
+  migrations/ the database's schema, one Alembic migration at a time (0006); alembic.ini beside it
+{{/db}}
 {{#http}}
   main.py
 {{/http}}

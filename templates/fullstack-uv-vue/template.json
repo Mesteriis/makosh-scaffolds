@@ -3,8 +3,8 @@
   "id": "fullstack-uv-vue",
   "title": {"en": "Python application: API, Vue, worker, bot, CLI", "ru": "Приложение на Python: API, Vue, воркер, бот, CLI"},
   "description": {
-    "en": "A Python backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in specs/, a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), a background worker, a Telegram bot on aiogram, a command line; Docker optional.",
-    "ru": "Бэкенд на Python и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) с выбранными точками входа: API на FastAPI с контрактом OpenAPI в specs/, фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), фоновый воркер, Telegram-бот на aiogram, командная строка; Docker по желанию."
+    "en": "A Python backend on uv in src/backend/ (flat service root, bounded contexts, import direction checked) with the entry points ticked: a FastAPI API with its OpenAPI contract in specs/, a Vue 3 + Vite frontend in src/frontend/ (Feature-Sliced Design), a background worker, a Telegram bot on aiogram, a command line; PostgreSQL with migrations and Docker optional.",
+    "ru": "Бэкенд на Python и uv в src/backend/ (плоский корень сервиса, ограниченные контексты, проверка направления импортов) с выбранными точками входа: API на FastAPI с контрактом OpenAPI в specs/, фронтенд на Vue 3 и Vite в src/frontend/ (Feature-Sliced Design), фоновый воркер, Telegram-бот на aiogram, командная строка; PostgreSQL с миграциями и Docker по желанию."
   },
   "params": [
     {"name": "python", "kind": "choice", "default": "3.13", "choices": ["3.12", "3.13", "3.14"], "label": {"en": "Python version", "ru": "Версия Python"}},
@@ -13,13 +13,16 @@
     {"name": "frontend", "kind": "flag", "default": true, "label": {"en": "Web frontend: Vue 3 and Vite in src/frontend/", "ru": "Веб-интерфейс: Vue 3 и Vite в src/frontend/"}},
     {"name": "worker", "kind": "flag", "default": false, "label": {"en": "Background worker in runtime/worker.py", "ru": "Фоновый воркер в runtime/worker.py"}},
     {"name": "bot", "kind": "flag", "default": false, "label": {"en": "Telegram bot on aiogram in runtime/bot/", "ru": "Telegram-бот на aiogram в runtime/bot/"}},
-    {"name": "cli", "kind": "flag", "default": false, "label": {"en": "Command line in runtime/cli.py", "ru": "Командная строка в runtime/cli.py"}}
+    {"name": "cli", "kind": "flag", "default": false, "label": {"en": "Command line in runtime/cli.py", "ru": "Командная строка в runtime/cli.py"}},
+    {"name": "db", "kind": "flag", "default": false, "label": {"en": "PostgreSQL with SQLAlchemy and Alembic migrations, an example context notes", "ru": "PostgreSQL с SQLAlchemy и миграциями Alembic, пример контекста notes"}}
   ],
   "modules": [{"id": "frontend-vue-fsd", "when": "frontend"}],
   "requires": {"frontend": "http"},
   "computed": {
     "services": {"any": ["http", "worker", "bot"]},
+    "stack": {"any": ["http", "worker", "bot", "db"]},
     "entry": {"any": ["http", "worker", "bot", "cli"]},
+    "image": {"any": ["http", "worker", "bot", "cli", "db"]},
     "processes": {"any": ["worker", "bot"]},
     "runtimeEntry": {"any": ["worker", "bot", "cli"]}
   },
@@ -29,12 +32,15 @@
     {"http": false, "bot": true, "docker": true},
     {"http": false, "worker": true, "cli": true},
     {"http": false, "cli": true, "docker": true},
-    {"http": false, "docker": true}
+    {"http": false, "docker": true},
+    {"db": true, "docker": true},
+    {"http": false, "cli": true, "db": true, "docker": true},
+    {"worker": true, "bot": true, "cli": true, "db": true}
   ],
   "when": {
     "docker/**": "docker",
-    "docker/compose.yaml": "services",
-    "docker/backend.Dockerfile*": "entry",
+    "docker/compose.yaml": "stack",
+    "docker/backend.Dockerfile*": "image",
     "docker/frontend.Dockerfile*": "frontend",
     "docker/nginx.conf": "frontend",
     "src/frontend/**": "frontend",
@@ -54,7 +60,19 @@
     "src/backend/runtime/bot/**": "bot",
     "src/backend/tests/runtime/test_bot.py": "bot",
     "src/backend/runtime/cli.py": "cli",
-    "src/backend/tests/runtime/test_cli.py": "cli"
+    "src/backend/tests/runtime/test_cli.py": "cli",
+    "src/backend/core/db/**": "db",
+    "src/backend/apps/notes/**": "db",
+    "src/backend/apps/notes/api/**": "http",
+    "src/backend/apps/system/infrastructure/database.py": "db",
+    "src/backend/alembic.ini": "db",
+    "src/backend/migrations/**": "db",
+    "src/backend/tests/core/**": "db",
+    "src/backend/tests/integration/**": "db",
+    "src/backend/tests/apps/notes/**": "db",
+    "src/backend/tests/apps/notes/test_notes_api.py": "http",
+    "src/backend/tests/apps/system/test_check_health.py": "db",
+    "docs/adr/0006-data-postgresql-sqlalchemy-alembic.md": "db"
   },
   "verbatim": ["src/frontend/**/*.vue"],
   "ignore": ["__pycache__/", ".venv/", ".mypy_cache/", ".ruff_cache/", ".pytest_cache/", "node_modules/", "dist/", "coverage/"],

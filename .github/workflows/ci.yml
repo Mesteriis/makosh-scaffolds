@@ -72,10 +72,12 @@ jobs:
       - name: Install the scaffold CLI's dependencies
         run: npm ci
         working-directory: makosh/plugins/bb-git-dashboard
+      # INTEGRATION=1: a project with make check-integration runs it too (PostgreSQL in a container; Docker is there).
       - name: Check the template
         run: sh scripts/check-templates.sh makosh/plugins/bb-git-dashboard "$RUNNER_TEMP/templates"
         env:
           TEMPLATES: ${{ matrix.template }}
+          INTEGRATION: "1"
   # The macOS template: SwiftUI builds only on macOS. The image is pinned (runner-images README, 2026-11-28: macos-26,
   # arm64, Xcode 26.6 by default); minutes are free for a public repository.
   macos:
