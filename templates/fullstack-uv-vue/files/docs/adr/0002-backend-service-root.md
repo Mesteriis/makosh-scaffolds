@@ -37,6 +37,9 @@ src/backend/
 {{#db}}
   core/db/    the database: its settings, engine and sessions, unit of work, base of the tables (0006)
 {{/db}}
+{{#contract}}
+  core/errors/ the API's errors: their definitions, the ApiError answers, the OpenAPI document's codes (0009)
+{{/contract}}
 {{#jobs}}
   core/jobs/  the background jobs: their settings, Redis and the broker, one per process (0007)
 {{/jobs}}

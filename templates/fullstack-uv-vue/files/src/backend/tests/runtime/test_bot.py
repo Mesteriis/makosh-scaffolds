@@ -54,7 +54,7 @@ async def test_health_answers_with_the_version(
 
 async def test_notes_without_the_database_say_why(bot_user: UserActor, bot_chat: ChatState) -> None:
     await bot_user.send("/notes")
-    assert (bot_chat.messages[-1].text or "").startswith("Notes are unavailable: DB_PASSWORD is not set")
+    assert bot_chat.messages[-1].text == "Notes are unavailable now; try again later."
 
 
 async def test_a_note_needs_its_text(bot_user: UserActor, bot_chat: ChatState) -> None:
@@ -74,18 +74,21 @@ async def test_report_without_the_broker_says_why(
 ) -> None:
     monkeypatch.setenv("REDIS_PORT", "abc")
     await bot_user.send("/report")
-    assert bot_chat.messages[-1].text == "Jobs unavailable: REDIS_PORT must be a whole number from 1 to 65535"
+    assert bot_chat.messages[-1].text == "Jobs are unavailable now; try again later."
 
 
 async def test_report_when_redis_does_not_take_the_job_says_why(
-    bot_user: UserActor, bot_chat: ChatState, monkeypatch: pytest.MonkeyPatch
+    bot_user: UserActor, bot_chat: ChatState, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """The chat gets a fixed text; the reason, with its address, is in the log only."""
+
     async def unreachable(_: object) -> str:
         raise JobsUnavailableError("redis unreachable at 127.0.0.1:6379 (TimeoutError)")
 
     monkeypatch.setattr(BrokerJobQueue, "report", unreachable)
     await bot_user.send("/report")
-    assert bot_chat.messages[-1].text == "Jobs unavailable: redis unreachable at 127.0.0.1:6379 (TimeoutError)"
+    assert bot_chat.messages[-1].text == "Jobs are unavailable now; try again later."
+    assert "jobs unavailable: redis unreachable at 127.0.0.1:6379 (TimeoutError)" in caplog.text
 {{/jobs}}
 
 

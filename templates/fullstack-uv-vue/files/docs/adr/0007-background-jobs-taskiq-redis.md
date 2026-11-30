@@ -36,8 +36,8 @@ hand, and nobody can say whether a job runs once, at least once or not at all wh
 - The stream keeps about 10 000 messages; older ones are trimmed, an unacknowledged one among them is lost.
 - **Without Redis, nothing waits for long.**
   - Every connection gives up after 2 s and reads after 5 s, and redis-py does not retry them.
-  - Queueing and reading a result give up after 3 s with the reason: the API answers 503, the bot and the command
-    line say why.
+  - Queueing and reading a result give up after 3 s: the API answers 503 and the bot that it could not, with a fixed
+    text and the reason in their log; the command line says why.
   - The health says `degraded` while Redis does not answer.
   - The worker and the scheduler wait for Redis 30 s when they start, then stop with the reason, code 1; a worker that
     loses Redis stops the same way. compose starts them again (`restart: unless-stopped`).

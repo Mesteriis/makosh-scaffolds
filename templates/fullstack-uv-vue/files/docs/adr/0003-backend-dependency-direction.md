@@ -37,6 +37,10 @@ framework, one context reaches into another's internals.
   `core.observability` (0008); the rest of the code logs through the standard `logging` and asks
   `core.observability` for the rest.
 {{/telemetry}}
+{{#contract}}
+- An error the API answers is an `AppError` of `core.errors`; a context declares its codes in its
+  `contracts/errors.py` and raises them from any layer, never an HTTP exception (0009).
+{{/contract}}
 - `tests/architecture/test_import_boundaries.py` reads the imports of every module and fails on one that breaks this;
   it is part of `make check`.
 

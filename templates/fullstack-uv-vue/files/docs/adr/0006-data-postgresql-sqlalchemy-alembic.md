@@ -18,8 +18,8 @@ on another.
   the unit of work and the base of the ORM tables; nothing else imports SQLAlchemy except the contexts'
   `infrastructure/` and `migrations/` (`tests/architecture/test_import_boundaries.py` checks it).
 - The settings are the `DB_*` variables, read when the database is first needed, not when a process starts; the
-  address is built from them, never written as one string. Without `DB_PASSWORD` the health says `degraded` and the
-  notes say why; the processes start.
+  address is built from them, never written as one string. Without `DB_PASSWORD` the health says `degraded`, the notes
+  answer that they cannot be reached (why: in the log, and from the command line); the processes start.
 - A use case runs in one unit of work. The unit of work owns the transaction: nothing is committed unless the use case
   calls `commit()`; leaving the block without it, or with an error, rolls back. Repositories never commit.
 - Entry points get use cases over a unit of work, never a raw session: a request, a tick, a message or a command is

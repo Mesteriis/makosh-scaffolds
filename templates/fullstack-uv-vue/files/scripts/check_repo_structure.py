@@ -42,6 +42,10 @@ BACKEND_PACKAGES = BACKEND_PACKAGES - {"api"}
 BACKEND_FILES = BACKEND_FILES | {"alembic.ini"}
 BACKEND_PACKAGES = BACKEND_PACKAGES | {"migrations"}
 {{/db}}
+{{#contract}}
+# The API client's generator settings, next to the frontend's configs (docs/adr/0009).
+FRONTEND_FILES = FRONTEND_FILES | {"openapi-ts.config.ts"}
+{{/contract}}
 
 
 def backend(parts: tuple[str, ...]) -> str | None:

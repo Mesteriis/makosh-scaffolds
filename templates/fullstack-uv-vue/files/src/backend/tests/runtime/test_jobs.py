@@ -16,7 +16,7 @@ def test_the_report_is_the_health(monkeypatch: pytest.MonkeyPatch) -> None:
     report = asyncio.run(report_health())
     assert report["status"] == "degraded"
     assert report["notes"] is None
-    assert report["notes_unavailable"].startswith("DB_PASSWORD is not set")
+    assert report["notes_unavailable"] == "the notes cannot be reached now"
 {{/db}}
 {{^db}}
     assert asyncio.run(report_health()) == {"status": "ok", "version": "1.2.3"}

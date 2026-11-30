@@ -25,3 +25,11 @@
 {{#telemetry}}
 | [0008](0008-observability.md) | Observability: structured logs, request ids, traces and metrics | `core/observability/`, set up by each entry point; traces only with a collector; secrets masked |
 {{/telemetry}}
+{{#contract}}
+{{#frontend}}
+| [0009](0009-api-errors.md) | The API's errors and its generated client | `core/errors/`, `ApiError` for every error of the API's routes, the codes in the OpenAPI document; the frontend's client generated from it |
+{{/frontend}}
+{{^frontend}}
+| [0009](0009-api-errors.md) | The API's errors | `core/errors/`, `ApiError` for every error of the API's routes, the codes in the OpenAPI document |
+{{/frontend}}
+{{/contract}}

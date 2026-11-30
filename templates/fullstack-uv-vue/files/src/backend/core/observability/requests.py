@@ -17,6 +17,10 @@ class RequestIdMiddleware:
         header = REQUEST_ID_HEADER.lower().encode()
         given = next((value.decode("latin-1") for name, value in scope["headers"] if name == header), None)
         request = accepted_request_id(given)
+{{#contract}}
+        # Kept in the scope too: the answer to an unhandled error is made outside this middleware (core/errors/http.py).
+        scope.setdefault("state", {})["request_id"] = request
+{{/contract}}
 
         async def with_header(message: Message) -> None:
             if message["type"] == "http.response.start":

@@ -66,7 +66,7 @@ def test_the_queue_gives_the_tasks_id_and_then_its_report(monkeypatch: pytest.Mo
     assert report is not None
 {{#db}}
     assert report.model_dump(exclude={"notes_unavailable"}) == {"status": "degraded", "version": "1.2.3", "notes": None}
-    assert (report.notes_unavailable or "").startswith("DB_PASSWORD is not set")
+    assert report.notes_unavailable == "the notes cannot be reached now"
 {{/db}}
 {{^db}}
     assert report.model_dump() == {"status": "ok", "version": "1.2.3"}

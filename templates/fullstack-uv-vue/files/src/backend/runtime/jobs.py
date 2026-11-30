@@ -56,7 +56,9 @@ async def report_health() -> dict[str, Any]:
         async with asyncio.timeout(5):
             report = HealthReport(**health.model_dump(), notes=await count_notes(SqlNotesUnitOfWork))
     except NotesUnavailableError as error:
-        report = HealthReport(**health.model_dump(), notes_unavailable=str(error))
+        # The report is read through the API: a fixed text there, why in the log.
+        log.warning("notes unavailable: %s", error)
+        report = HealthReport(**health.model_dump(), notes_unavailable="the notes cannot be reached now")
     except TimeoutError:
         report = HealthReport(**health.model_dump(), notes_unavailable="no answer in 5 s")
     notes = report.notes if report.notes is not None else f"unavailable ({report.notes_unavailable})"

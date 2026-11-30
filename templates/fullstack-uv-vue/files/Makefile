@@ -35,6 +35,11 @@ WEB ?= 1
 {{#cli}}
 .PHONY: cli
 {{/cli}}
+{{#contract}}
+{{#frontend}}
+.PHONY: api
+{{/frontend}}
+{{/contract}}
 {{#db}}
 {{^jobs}}
 .PHONY: migrate migration check-integration
@@ -75,6 +80,13 @@ lint test fmt:
 web-check:
 	$(MAKE) -C $(FRONTEND) check
 
+{{#contract}}
+# The frontend's API client, generated from specs/openapi into src/frontend/shared/api/generated/ (docs/adr/0009); after
+# a change of the API, make openapi first.
+api:
+	cd $(FRONTEND) && npm run api
+
+{{/contract}}
 {{/frontend}}
 layout:
 	uv run --project $(BACKEND) python scripts/check_repo_structure.py

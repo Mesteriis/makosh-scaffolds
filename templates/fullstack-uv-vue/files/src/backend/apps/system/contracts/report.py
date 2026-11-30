@@ -3,7 +3,13 @@ and why it could not be queued or read."""
 
 from pydantic import BaseModel
 
+{{#contract}}
+from apps.system.contracts.errors import JOB_FAILED, JOBS_UNAVAILABLE, REPORT_NOT_FOUND
+{{/contract}}
 from apps.system.contracts.health import Health
+{{#contract}}
+from core.errors import AppError
+{{/contract}}
 
 # The task's name in the queue: the entry points queue it by this name, the worker runs the function registered under
 # it (runtime/jobs.py). Its labels travel with each message, and the worker reads them from there: run again on an error
@@ -27,12 +33,34 @@ class HealthReport(Health):
 {{/db}}
 
 
+{{^contract}}
 class JobsUnavailableError(RuntimeError):
     """The jobs' broker cannot be reached or is not configured; the message says why."""
 
 
 class JobFailedError(RuntimeError):
     """The job ran and failed after its retries; the message names the error."""
+{{/contract}}
+{{#contract}}
+class JobsUnavailableError(AppError):
+    """The jobs' broker cannot be reached or is not configured; the message says why, for the log: the API answers
+    jobs_unavailable."""
+
+    definition = JOBS_UNAVAILABLE
+
+
+class JobFailedError(AppError):
+    """The job ran and failed after its retries; the message names the error, for the log: the API answers
+    job_failed."""
+
+    definition = JOB_FAILED
+
+
+class ReportNotFoundError(AppError):
+    """No result for the task: the API answers report_not_found, with the task's id and the results' lifetime."""
+
+    definition = REPORT_NOT_FOUND
+{{/contract}}
 
 
 def no_result(task_id: str, lifetime: int) -> str:

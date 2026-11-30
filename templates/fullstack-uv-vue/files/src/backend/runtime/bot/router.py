@@ -8,9 +8,13 @@ create_router()."""
 only, so each dispatcher gets a new one from create_router()."""
 {{/db}}
 {{#jobs}}
-# /report queues the health report for the worker and answers with its task's id, or with why it could not.
+# /report queues the health report for the worker and answers with its task's id, or that it could not (why: in the log).
 {{/jobs}}
 
+{{#probed}}
+import logging
+
+{{/probed}}
 from aiogram import Router
 {{#db}}
 from aiogram.filters import Command, CommandObject, CommandStart
@@ -65,6 +69,9 @@ GREETING = "Hello! Send /health to see how the service is."
 GREETING = "Hello! Send /health to see how the service is and /report to have the worker report it."
 {{/jobs}}
 {{/db}}
+{{#probed}}
+log = logging.getLogger("bot")
+{{/probed}}
 
 
 def create_router() -> Router:
@@ -95,7 +102,9 @@ def create_router() -> Router:
         try:
             queued = await queue_report(BrokerJobQueue())
         except JobsUnavailableError as error:
-            await message.answer(f"Jobs unavailable: {error}")
+            # The chat gets a fixed text; why (an address, an exception) goes to the log only.
+            log.warning("jobs unavailable: %s", error)
+            await message.answer("Jobs are unavailable now; try again later.")
         else:
             await message.answer(f"Queued, task {queued.task_id}.")
 {{/jobs}}
@@ -108,7 +117,8 @@ def create_router() -> Router:
         except ValidationError:
             await message.answer("Send the note's text after /note, up to 500 characters.")
         except NotesUnavailableError as error:
-            await message.answer(f"Notes are unavailable: {error}")
+            log.warning("notes unavailable: %s", error)
+            await message.answer("Notes are unavailable now; try again later.")
         else:
             await message.answer(f"Noted, #{added.id}.")
 
@@ -117,7 +127,8 @@ def create_router() -> Router:
         try:
             listed = await latest_notes(SqlNotesUnitOfWork)
         except NotesUnavailableError as error:
-            await message.answer(f"Notes are unavailable: {error}")
+            log.warning("notes unavailable: %s", error)
+            await message.answer("Notes are unavailable now; try again later.")
         else:
             await message.answer("\n".join(f"#{item.id} {item.text}" for item in listed) or "No notes yet.")
 {{/db}}

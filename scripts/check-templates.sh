@@ -54,6 +54,44 @@ common_files_match() {
   [ "$checked" -gt 0 ] || { echo "no common file to compare"; return 1; }
   echo "common files: $checked match common/files"
 }
+# A template's own copy of a module's file (the module listed with "except" in its template.json) must be the module's
+# file once the copy's sections of its own flag are taken out: {{#flag}} blocks dropped, {{^flag}} blocks kept. So the
+# two cannot drift apart unseen. Each line: copy, module's file, flag.
+COPIES="templates/fullstack-uv-vue/files/src/frontend/package.json modules/frontend-vue-fsd/files/src/frontend/package.json contract"
+copies_match() {
+  echo "$COPIES" | while read -r copy module flag; do
+    [ -n "$copy" ] || continue
+    awk -v f="$flag" '
+      $0 == "{{#" f "}}" { open[++n] = "#"; next }
+      $0 == "{{^" f "}}" { open[++n] = "^"; next }
+      $0 == "{{/" f "}}" { n--; next }
+      { hidden = 0; for (i = 1; i <= n; i++) if (open[i] == "#") hidden = 1; if (!hidden) print }
+    ' "$repo/$copy" > "$work/copy-without-$flag"
+    if ! cmp -s "$work/copy-without-$flag" "$repo/$module"; then
+      said=$(cmp "$work/copy-without-$flag" "$repo/$module" 2>&1 || true)
+      line=$(echo "$said" | sed -n 's/.* line \([0-9]*\).*/\1/p')
+      # One file ends first ("EOF on …"): the first line the other has more is the one after.
+      case $said in *EOF*) line=$((${line:-$(wc -l < "$work/copy-without-$flag")} + 1)) ;; esac
+      [ -n "$line" ] || line=1
+      echo "$copy without its $flag sections is not $module: line $line is"
+      echo "  in the copy:  $(sed -n "${line}p" "$work/copy-without-$flag")"
+      echo "  in the module: $(sed -n "${line}p" "$repo/$module")"
+      exit 1
+    fi
+    echo "$copy is $module but for its $flag sections"
+  done
+}
+# Every file a template lists under a module's "except" must be in COPIES: a copy without its check would drift unseen.
+for manifest in "$repo"/templates/*/template.json; do
+  template=$(basename "$(dirname "$manifest")")
+  for path in $(grep -o '"except": *\[[^]]*\]' "$manifest" | grep -o '"[^"]*"' | grep -v '"except"' | tr -d '"'); do
+    case " $(echo "$COPIES" | cut -d' ' -f1 | tr '\n' ' ') " in
+      *" templates/$template/files/$path "*) ;;
+      *) echo "templates/$template lists $path under a module's except, but COPIES has no line for its copy"; status=1 ;;
+    esac
+  done
+done
+if ! copies_match; then status=1; fi
 # The CLI lists the templates offered on stdout and each refused one on stderr, and exits 1 when any is refused.
 if ! $cli list "$repo" > "$work/list.txt"; then echo "the CLI refused a template or failed (above)"; status=1; fi
 for id in $(cut -f1 "$work/list.txt"); do

@@ -133,9 +133,9 @@ every `WORKER_INTERVAL` seconds and on demand.
 - A result stays in Redis for `JOBS_RESULT_TTL` seconds (3600). After that, `jobs result <task id>` and
   `GET /api/v1/system/report/<task id>` say there is none: not finished, expired or unknown, which taskiq cannot tell
   apart.
-- Without Redis, queueing gives up within 3 s with the reason: the API answers 503, the bot and the command line say
-  why. The worker and the scheduler wait for Redis 30 s when they start, then stop with the reason (code 1); in compose
-  they start again.
+- Without Redis, queueing gives up within 3 s: the API answers 503 and the bot that it could not, the reason in their
+  log; the command line says why. The worker and the scheduler wait for Redis 30 s when they start, then stop with the
+  reason (code 1); in compose they start again.
 - SIGTERM: the worker takes no more jobs and waits for the running ones `JOBS_SHUTDOWN_GRACE` seconds (8); a job still
   running is left unacknowledged, for another worker. The scheduler stops at once.
 - One scheduler only: a second one sends every scheduled job twice. Workers scale.
@@ -195,6 +195,23 @@ Logs, request ids, traces and metrics ([0008](docs/adr/0008-observability.md)); 
   them; each service names itself in traces (`OTEL_SERVICE_NAME`).
 {{/docker}}
 {{/telemetry}}
+{{#contract}}
+
+## API errors and client
+
+Every error of the API's routes answers one JSON body, `ApiError` ([0009](docs/adr/0009-api-errors.md)):
+`code` (one of the OpenAPI document's `ErrorCode`), a fixed `message`, `retryable`, and `request_id` when there is one.
+The reason (an address, an exception) goes to the log, never to the client. An unknown path and a wrong method keep
+Starlette's 404 and 405 with `{"detail": …}`.
+
+- A new error: a definition in the context's `contracts/errors.py`, an `AppError` that carries it, and the route's
+  `responses=errors(...)`.
+- Each operation's `operationId` is its route function's name; two routes of one name fail `make check`.
+{{#frontend}}
+- The frontend's client is generated from `specs/openapi/` into `src/frontend/shared/api/generated/` and committed.
+  After a change of the API: `make openapi`, then `make api`; `make check` fails when either is missing.
+{{/frontend}}
+{{/contract}}
 
 ## Development
 
